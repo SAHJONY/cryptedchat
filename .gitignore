@@ -1,0 +1,24 @@
+# Runtime data — never commit
+vault.db
+vault.db-wal
+vault.db-shm
+*.db
+*.db.pre-*
+failback-snapshot.db
+
+# Secrets / local environment
+.env
+admin.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+
+# Backups and editor files
+*.bak-*
+*.bak
+*~
+*.swp
+.DS_Store

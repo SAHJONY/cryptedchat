@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CryptedChat — Founder Admin (plans)</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="alternate icon" type="image/png" href="/favicon.png">
+<style>
+body{margin:0;font-family:"Avenir Next",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#06080e;color:#eef1f6}
+main{max-width:880px;margin:0 auto;padding:16px}
+.card{background:#101623;border:1px solid #263248;border-radius:12px;padding:16px;margin-bottom:14px}
+input,select{width:100%;background:#0a0f18;color:#eef1f6;border:1px solid #263248;border-radius:8px;padding:10px;margin:6px 0}
+button{background:#f2b33d;color:#1a1206;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:#f2b33d;border:1px solid #f2b33d}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+.mut{color:#93a0b4;font-size:13px}.err{color:#ff6b6b}.ok{color:#3ecf8e}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid #263248;padding:8px 0}
+</style></head><body><main>
+<h2><img src="/logo.svg" alt="CryptedChat logo — an encrypted bank safe" style="height:30px;width:30px;vertical-align:-8px;margin-right:8px">CryptedChat — Operator Admin</h2>
+<p class="mut">Founder-only. Enter the admin key (kept on the server in the service's private
+admin.env file — never share it). The key is held only in this tab's session storage.</p>
+<div class="card">
+  <input id="key" type="password" placeholder="Admin key">
+  <button id="btnLoad">Load pending upgrade requests</button>
+  <div id="msg"></div>
+</div>
+<div class="card"><h3>Upgrade requests</h3><div id="reqs" class="mut">—</div></div>
+<div class="card"><h3>Set a plan manually</h3>
+  <input id="h" placeholder="Handle, e.g. @night-operator">
+  <select id="plan">
+    <option value="business">Business — $99/mo</option>
+    <option value="business_pro">Business Pro — $249/mo</option>
+    <option value="workforce">Workforce — $499/mo</option>
+    <option value="personal">Personal — $9.99/mo (paid)</option>
+  </select>
+  <input id="days" type="number" value="30" min="0" max="3660">
+  <button id="btnSet" class="ghost">Set plan</button>
+  <p class="mut">Activating a paid plan runs it for the number of days above (default 30).
+  When it expires the identity falls back to Personal automatically — no messages are lost.
+  Activate a customer only after you have confirmed their payment arrived (see your configured payment instructions).
+  <b>Crypto requests (payment provider):</b> activation stays blocked until the provider reports the link
+  <b>PAID</b> (on-chain verified) — use “Check payment status”, then confirm with the
+  activate button. The founder's tap is always the final activation; nothing auto-activates.
+  <b>Personal notes:</b> Personal is a paid plan ($9.99/mo) — setting it with days &gt; 0 activates
+  paid Personal (a renewal while still active extends the current period). Setting Personal with
+  <b>days = 0</b> resets the identity to unpaid Personal: free forever for grandfathered
+  (pre-2026-11-25) identities, read-only after the 7-day trial for newer ones.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function key(){ return $("key").value.trim() || sessionStorage.getItem("vaultAdminKey") || ""; }
+async function api(path,method,body){
+  const r=await fetch(path,{method:method||"GET",headers:{"Content-Type":"application/json","X-Admin-Key":key()},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||("HTTP "+r.status)); return d;
+}
+function esc(s){ const d=document.createElement("div"); d.textContent=String(s==null?"":s); return d.innerHTML; }
+async function load(){
+  $("msg").innerHTML="";
+  try{
+    sessionStorage.setItem("vaultAdminKey",key());
+    const r=await api("/api/admin/requests","GET");
+    const pend=r.requests.filter(x=>x.status==="pending");
+    const rest=r.requests.filter(x=>x.status!=="pending");
+    const row=x=>{
+      let pay="";
+      if(x.pay_method==="crypto"){
+        pay="<br>₿ <b>Crypto — payment provider</b> · rail "+esc(x.pay_rail||"")+" · link <span class='mono'>"+esc(x.pay_link_id||"")+"</span>"
+          +(x.pay_url?" · <a href='"+esc(x.pay_url)+"' target='_blank' rel='noopener' style='color:#f2b33d'>pay page</a>":"")
+          +" · PAY status: <b>"+esc(x.pay_status||"")+"</b>"+(x.pay_ref?" · ref "+esc(x.pay_ref):"")+(x.pay_txid?" · txid "+esc(x.pay_txid):"")
+          +(x.pay_check_error?" · <span class='err'>"+esc(x.pay_check_error)+"</span>":"");
+      }
+      let btns="";
+      if(x.status==="pending"){
+        if(x.pay_method==="crypto" && x.pay_status!=="paid"){
+          btns="<span><button class='ghost' data-act='checkpay' data-id='"+x.id+"'>↻ Check payment status</button> <span class='err'>⏳ Not settled with provider — activation blocked until PAID</span></span>";
+        } else if(x.pay_method==="crypto"){
+          btns="<span><span class='ok'>₿ PAID via payment provider"+(x.pay_ref?" ("+esc(x.pay_ref)+")":"")+"</span> <button data-act='activate' data-h='"+esc(x.handle)+"'>✓ Payment confirmed — activate</button></span>";
+        } else {
+          btns="<button data-act='activate' data-h='"+esc(x.handle)+"'>✓ Payment confirmed — activate</button>";
+        }
+      }
+      return "<div class='row'><span class='mono'>"+esc(x.handle)+" → "+esc(x.plan)+" ($"+x.amount+") · "+esc(x.status)+" · "+new Date(x.created_at*1000).toLocaleString()+pay+"</span>"+btns+"</div>";
+    };
+    $("reqs").innerHTML=(pend.length?pend.map(row).join(""):"<p class='mut'>No pending requests.</p>")+(rest.length?"<h4>History</h4>"+rest.map(row).join(""):"")
+      +"<h4>Current paid plans</h4>"+(r.plans.length?r.plans.map(p=>"<div class='mono mut'>"+esc(p.handle)+" · "+esc(p.plan)+" · "+esc(p.status)+(p.period_end?" · until "+new Date(p.period_end*1000).toLocaleDateString():"")+"</div>").join(""):"<p class='mut'>None yet.</p>");
+  }catch(e){ $("msg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+}
+async function activate(handle){
+  try{ await api("/api/admin/activate","POST",{handle}); $("msg").innerHTML="<span class='ok'>✓ Activated for "+esc(handle)+"</span>"; await load(); }
+  catch(e){ $("msg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+}
+window.activate=activate;
+async function checkpay(id){
+  try{ const r=await api("/api/admin/check-pay","POST",{request_id:id}); $("msg").innerHTML="<span class='"+(r.pay_status==="paid"?"ok":"err")+"'>Payment status for request #"+id+": "+esc(r.pay_status||"")+(r.pay_ref?" · ref "+esc(r.pay_ref):"")+(r.pay_check_error?" · "+esc(r.pay_check_error):"")+"</span>"; await load(); }
+  catch(e){ $("msg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+}
+window.checkpay=checkpay;
+document.addEventListener("click",e=>{ const el=e.target.closest("[data-act]"); if(!el) return; if(el.dataset.act==="activate") activate(el.dataset.h); if(el.dataset.act==="checkpay") checkpay(parseInt(el.dataset.id,10)); });
+$("btnLoad").onclick=load;
+$("btnSet").onclick=async()=>{
+  try{ await api("/api/admin/setplan","POST",{handle:$("h").value.trim(),plan:$("plan").value,days:parseInt($("days").value||"30",10)}); $("msg").innerHTML="<span class='ok'>✓ Plan set.</span>"; await load(); }
+  catch(e){ $("msg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+};
+if(sessionStorage.getItem("vaultAdminKey")){ $("key").value=sessionStorage.getItem("vaultAdminKey"); load(); }
+</script></main></body></html>

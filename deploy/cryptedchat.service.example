@@ -1,0 +1,21 @@
+[Unit]
+Description=CryptedChat — encrypted, anonymous messaging (self-hosted)
+After=network.target
+
+[Service]
+Type=simple
+# Create a dedicated unprivileged user and an install dir you own, e.g.
+#   sudo useradd --system --home /opt/cryptedchat cryptedchat
+User=cryptedchat
+WorkingDirectory=/opt/cryptedchat
+ExecStart=/usr/bin/python3 /opt/cryptedchat/server.py
+Environment=VAULT_PORT=3210
+# Secrets + operator config live ONLY in this file (chmod 600, owned by
+# the service user, never committed): VAULT_ADMIN_KEY, VAPID, payment
+# config — see .env.example at the repository root.
+EnvironmentFile=-/opt/cryptedchat/admin.env
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

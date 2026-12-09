@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="application-name" content="CryptedChat">
+<meta name="apple-mobile-web-app-title" content="CryptedChat">
+<meta name="theme-color" content="#06080e">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="alternate icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<title>CryptedChat — Anonymous, Encrypted Chat</title>
+<style>
+:root{--bg:#06080e;--bg2:#0a0e18;--card:#101623;--card2:#0d1220;--line:#263248;--txt:#eef1f6;--mut:#93a0b4;--acc:#f2b33d;--acc-dim:#8a6a25;--ok:#3ecf8e;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;font-family:"Avenir Next",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,var(--bg2),var(--bg) 240px);color:var(--txt)}
+header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:rgba(6,8,14,.6)}
+h1{font-size:20px;margin:0;letter-spacing:.4px}h1 .brand-gold{color:var(--acc)}
+.sub{color:var(--mut);font-size:12px}
+main{max-width:880px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+input,textarea,select{width:100%;background:#0a0f18;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0}
+button{background:var(--acc);color:#1a1206;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+.mut{color:var(--mut);font-size:13px}.err{color:var(--bad);font-size:13px}.ok{color:var(--ok);font-size:13px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{background:var(--card);color:var(--txt);border:1px solid var(--line);font-weight:600}
+.tabs button.on{background:var(--acc);color:#1a1206;border-color:var(--acc)}
+.msg{max-width:78%;padding:9px 12px;border-radius:12px;margin:6px 0;background:#1a2233}
+.msg.me{margin-left:auto;background:#33270e;border:1px solid #57451a}
+.msg .who{font-size:11px;color:var(--mut);margin-bottom:2px}
+#thread{max-height:52vh;overflow:auto;padding:4px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11px;color:var(--mut)}
+.foot{color:var(--mut);font-size:12px;text-align:center;padding:10px 4px 22px;line-height:1.7}
+.foot b{color:var(--acc)}
+.logoMark{height:34px;width:34px;vertical-align:-9px;margin-right:8px}
+.logoHero{height:46px;width:46px;vertical-align:-14px;margin-right:10px}
+.logoSm{height:22px;width:22px;vertical-align:-6px;margin-right:6px}
+/* ---------- HERO (gate) ---------- */
+.hero{display:flex;gap:18px;align-items:center;background:linear-gradient(135deg,#131a2b,#0b0f1a);border-color:#33415e}
+.hero .heroTxt{flex:1;min-width:200px}
+.hero h2{margin:0 0 6px;font-size:22px;letter-spacing:.3px}
+.hero h2 .brand-gold{color:var(--acc)}
+.heroTower{flex:0 0 auto}
+.tagline{font-size:17px;margin:2px 0 8px;letter-spacing:.3px}
+.tagline b{color:var(--acc)}
+.tagline .es{color:var(--mut);font-size:14px}
+/* ---------- WHY strip (gate) ---------- */
+.whygrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.whygrid b{color:var(--acc);font-size:14px}
+.whygrid p{margin:4px 0 0}
+@media (max-width:560px){.whygrid{grid-template-columns:1fr}}
+/* ---------- LA TORRE (workforce) ---------- */
+.tower{max-width:560px;margin:6px auto 2px}
+.spire{width:4px;height:26px;background:linear-gradient(180deg,var(--acc),#5c4a1e);margin:0 auto;border-radius:2px;box-shadow:0 0 10px rgba(242,179,61,.55)}
+.crown{height:10px;margin:0 26px;background:linear-gradient(180deg,#2a3350,#171e30);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
+.floor{display:flex;gap:12px;align-items:center;background:linear-gradient(180deg,#131a2a,#0e1421);border:1px solid var(--line);border-top:0;padding:11px 13px;position:relative}
+.floor:first-of-type{border-top:1px solid var(--line)}
+.floor.penthouse{background:linear-gradient(180deg,#1d2740,#121a2c);border:1px solid #46598a;border-bottom:0}
+.floor .fwin{flex:0 0 62px;height:30px;border-radius:4px;border:1px solid #2c3852;background:repeating-linear-gradient(90deg,#1a2338 0 8px,#232f4d 8px 10px),repeating-linear-gradient(0deg,#1a2338 0 8px,#232f4d 8px 10px);background-color:#1a2338}
+.floor.lit .fwin{background:repeating-linear-gradient(90deg,#f2b33d 0 8px,#31405f 8px 10px),repeating-linear-gradient(0deg,#e8a92e 0 8px,#31405f 8px 10px);background-color:#f2b33d;box-shadow:0 0 14px rgba(242,179,61,.45);border-color:#a97f2c}
+.floor .finfo{flex:1;min-width:160px}
+.floor .flabel{font-size:10px;letter-spacing:1.6px;color:var(--mut);font-weight:700}
+.floor.penthouse .flabel{color:var(--acc)}
+.floor .fstatus{font-size:11px;font-weight:700}
+.floor .fstatus.on{color:var(--acc)}
+.floor .fstatus.off{color:var(--mut)}
+.floor.lit{border-color:#4d5d85}
+.floor.lit::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 22px rgba(242,179,61,.07)}
+.tbase{margin:0 14px;padding:8px;text-align:center;font-size:10px;letter-spacing:3px;color:var(--mut);background:#0a0e18;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+@media (max-width:560px){.hero{flex-direction:column;text-align:center}.floor .fwin{flex-basis:44px}}
+/* ---------- ENCRYPTED TEXTS ---------- */
+.trow{display:flex;gap:10px;align-items:center;padding:11px 10px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card2);cursor:pointer}
+.trow .tmain{flex:1;min-width:0}
+.trow .tprev{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 5px}
+.trow .ttime{color:var(--mut);font-size:11px;white-space:nowrap}
+.tdot{width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px rgba(242,179,61,.8);flex:0 0 auto}
+.tbadge{display:none;min-width:18px;text-align:center;background:#1a1206;color:var(--acc);border:1px solid var(--acc);border-radius:999px;font-size:11px;padding:0 5px;margin-left:5px;font-weight:800;vertical-align:2px}
+/* ---------- GUEST ROOMS ---------- */
+#guestThread{max-height:52vh;overflow:auto;padding:4px}
+.guestCount{font-weight:700;color:var(--acc)}
+</style></head><body>
+<header><div><h1><img class="logoMark" src="/logo.svg" alt="CryptedChat logo — an encrypted bank safe"> <span class="brand-gold">CryptedChat</span></h1><div class="sub">Anonymous · Encrypted · AI Workforce messaging — no name, no email, no phone · server stores ciphertext only</div></div>
+<div id="whoami" class="sub"></div></header>
+<main>
+<!-- PERSON GATE -->
+<section id="gate">
+  <div class="card hero">
+    <div class="heroTower" aria-hidden="true">
+      <svg width="86" height="168" viewBox="0 0 86 168" role="img" aria-label="La Torre — CryptedChat tower">
+        <rect x="41" y="2" width="4" height="18" fill="#f2b33d"/>
+        <circle cx="43" cy="4" r="3" fill="#f2b33d"/>
+        <path d="M28 34 L43 20 L58 34 Z" fill="#2a3350"/>
+        <rect x="24" y="34" width="38" height="26" fill="#1d2740" stroke="#46598a"/>
+        <rect x="18" y="60" width="50" height="26" fill="#141c2e" stroke="#263248"/>
+        <rect x="12" y="86" width="62" height="26" fill="#111827" stroke="#263248"/>
+        <rect x="6" y="112" width="74" height="26" fill="#0e1421" stroke="#263248"/>
+        <rect x="2" y="138" width="82" height="24" fill="#0a0e18" stroke="#263248"/>
+        <g fill="#f2b33d">
+          <rect x="30" y="40" width="6" height="7"/><rect x="42" y="40" width="6" height="7"/><rect x="52" y="40" width="5" height="7"/>
+          <rect x="25" y="67" width="6" height="7"/><rect x="48" y="67" width="6" height="7"/>
+          <rect x="20" y="93" width="6" height="7"/><rect x="34" y="93" width="6" height="7"/><rect x="56" y="93" width="6" height="7"/>
+          <rect x="14" y="119" width="6" height="7"/><rect x="44" y="119" width="6" height="7"/><rect x="62" y="119" width="6" height="7"/>
+          <rect x="38" y="143" width="10" height="13"/>
+        </g>
+        <g fill="#26355a">
+          <rect x="37" y="67" width="6" height="7"/><rect x="59" y="67" width="5" height="7"/>
+          <rect x="47" y="93" width="6" height="7"/><rect x="27" y="119" width="6" height="7"/>
+          <rect x="54" y="143" width="7" height="9"/><rect x="24" y="143" width="7" height="9"/>
+        </g>
+      </svg>
+    </div>
+    <div class="heroTxt">
+      <h2><img class="logoHero" src="/logo.svg" alt="CryptedChat logo — an encrypted bank safe">The <span class="brand-gold">anonymous, encrypted</span> chat built for people who mean business.</h2>
+      <p class="tagline"><b>Anonymous. Encrypted. Yours.</b><br><span class="es">Anónimo. Encriptado. Tuyo.</span></p>
+      <p class="mut">No name. No email. No phone. You are a handle and a fingerprint — nothing more. Every message is end-to-end encrypted on your device before it leaves; the server stores ciphertext only and can't read a word. And upstairs, <b>LA TORRE</b>: your AI workforce, floor by floor, penthouse to ground. Start with a <b>7-day free trial</b> — no card required — then Personal is $9.99/mo.</p>
+      <p class="mut">Sin nombre, sin correo, sin teléfono. Tus llaves viven en tu dispositivo; el servidor solo guarda texto cifrado y no puede leer una palabra.</p>
+    </div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Why anonymous + encrypted?</h3>
+    <div class="whygrid">
+      <div><b>🕶 No identity required</b><p class="mut">No name, no email, no phone — just a handle and a cryptographic fingerprint. There is no profile of you to leak, sell, or hand over.</p></div>
+      <div><b>🔒 End-to-end encrypted</b><p class="mut">Every message is sealed in your browser (ECDH + AES-256-GCM) before it travels. Our server stores ciphertext only — it can't read a word.</p></div>
+      <div><b>🔑 Your keys, your device</b><p class="mut">Your private key is generated on your device and never leaves it. No key on our side means no back door — for anyone.</p></div>
+    </div>
+  </div>
+  <div class="card"><h3>Enter CryptedChat</h3>
+    <div id="localIds"></div>
+    <p class="mut">New here? Create an anonymous identity — just a handle. No email, no phone, no real name. Your private key is generated on this device and never leaves it. New accounts start with a <b>7-day free trial</b> of Personal — no card required; after the trial, Personal is $9.99/mo.</p>
+    <input id="newHandle" placeholder="@your-handle (e.g. @night-operator)">
+    <button id="btnCreate">Generate keys &amp; create identity</button>
+    <div id="gateMsg"></div>
+    <p style="margin-top:14px"><button class="ghost" data-act="forgetall">Forget all CryptedChat data on this device</button></p>
+  </div>
+    <p class="mut">Start an anonymous, encrypted room right now. No account. No name. No phone. Your browser generates the room key and it lives <b>only in the room link</b> — in the part after the #, which is never sent to our server, so we can never read the room. Anyone with the link can read the room — share it carefully. Rooms auto-burn in 24 hours.</p>
+    <button id="btnGuestCreate" class="ghost">Create a guest room</button>
+    <div id="guestCreateMsg"></div>
+  </div>
+</section>
+</section>
+
+<!-- APP -->
+<section id="app" style="display:none">
+  <div class="tabs">
+    <button data-tab="texts" class="on">💬 Texts<span id="textBadge" class="tbadge"></span></button>
+    <button data-tab="workforce">🏢 La Torre</button>
+    <button data-tab="people">👥 People</button>
+    <button data-tab="pricing">💎 Pricing</button>
+    <button data-tab="security">🛡 Security</button>
+    <button id="btnSwitch" class="ghost">Switch person</button>
+  </div>
+  <div id="planStrip"></div>
+  <div id="sealedAlert" class="card" style="display:none;border-color:var(--acc)"><div class="row" style="justify-content:space-between"><span>🔒 <b id="sealedAlertTxt">You have a sealed message</b></span><button data-act="tab" data-t="texts">Open Texts 💬</button></div></div>
+
+  <div id="tab-texts">
+    <div class="card"><h3 style="margin-top:0"><img class="logoSm" src="/logo.svg" alt="">Encrypted Texts</h3>
+      <p class="mut">Every text is end-to-end encrypted on your device — the server stores ciphertext only.<br>Cada texto se cifra de extremo a extremo en tu dispositivo; el servidor solo guarda texto cifrado.</p>
+      <div id="textList" class="mut">Loading…</div>
+    </div>
+    <div class="card"><h3 style="margin-top:0">New text</h3>
+      <p class="mut">Text one of your verified contacts:</p>
+      <div class="row"><select id="textContactSel" style="flex:1"></select><button id="btnTextGo">Text 💬</button></div>
+      <div id="textGoMsg"></div>
+      <hr style="border-color:var(--line)">
+      <p class="mut">Or start with someone new, by invite — their handle + fingerprint. The fingerprint is verified against their public key before anything opens; a wrong fingerprint is rejected.</p>
+      <input id="textHandle" placeholder="Their handle, e.g. @field-partner">
+      <input id="textFp" placeholder="Their fingerprint, e.g. AB12-CD34-…">
+      <button id="btnTextInvite" class="ghost">Verify &amp; start texting</button>
+      <div id="textInviteMsg"></div>
+    </div>
+    <div class="card"><h3 style="margin-top:0">New group 👥</h3>
+      <p class="mut">Encrypted group chat — <b>Sender Keys</b>, up to 50 members. Pick from your verified contacts (members must be verified contacts first, so their keys are checked). Group keys are distributed to each member over your existing encrypted 1:1 channels.</p>
+      <input id="grpName" placeholder="Group name, e.g. Weekend crew">
+      <select id="grpMembers" multiple size="4" style="width:100%"></select>
+      <button id="btnGrpCreate">Create group 🔒</button>
+      <div id="grpMsg"></div>
+      <p class="mut">Groups are <b>text only</b> for now: no voice notes and no disappearing timer inside groups. The server sees the group's member list and name (routing) — never the messages, and it stores no sender. Any member can read the group history their keys cover. / Los grupos son solo texto por ahora: sin notas de voz ni temporizador. El servidor ve la lista de miembros y el nombre (enrutamiento), nunca los mensajes.</p>
+    </div>
+    <div class="card" id="threadCard" style="display:none">
+      <div class="row" style="justify-content:space-between"><strong id="threadTitle"></strong><span><span class="pill" id="threadFp"></span> <button class="ghost" id="btnVerify" data-act="verify" style="display:none">🔍 Verify</button></span></div>
+      <div id="verifyCard" style="display:none;border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0"><div id="verifyBody" class="mut">…</div></div>
+      <div id="disappearRow" style="display:none;margin:8px 0">
+        <div class="row"><span class="mut">⏳ Disappearing texts:</span>
+        <select id="disappearSel" style="width:auto;margin:0">
+          <option value="0">Off</option><option value="3600">1 hour</option>
+          <option value="86400">24 hours</option><option value="604800">7 days</option>
+        </select>
+        <span id="disappearState" class="mut"></span></div>
+        <p class="mut" style="margin:4px 0 0">When on, the server deletes its ciphertext copy of each new text when the timer runs out. It cannot delete screenshots, or anything already read on the other person's device. / Al activarse, el servidor borra su copia cifrada de cada texto nuevo al vencer el plazo; no puede borrar capturas de pantalla ni lo ya leído en el dispositivo de la otra persona.</p>
+      </div>
+      <div id="groupPanel" style="display:none;margin:8px 0"></div>
+      <div id="thread"></div>
+      <div class="row"><input id="msgBox" placeholder="Write an encrypted message…" style="flex:1">
+      <button id="btnMic" class="ghost" style="display:none">🎙 Voice</button>
+      <button id="btnSend">Send 🔒</button></div>
+      <div id="recState" class="mut" style="display:none"></div>
+      <div id="sendMsg"></div>
+    </div>
+  </div>
+
+  <div id="tab-people" style="display:none">
+    <div class="card"><h3>Your invite — share it securely &amp; anonymously</h3>
+      <p class="mut">Your invite is only your handle + fingerprint (public). It cannot open your CryptedChat or decrypt anything. Share it in person or through a channel you trust; never share a private key.</p>
+      <div class="mono" id="myInvite"></div>
+      <button id="btnCopy" class="ghost">Copy invite</button>
+    </div>
+    <div class="card"><h3>Add a person by invite</h3>
+      <input id="addHandle" placeholder="Their handle, e.g. @field-partner">
+      <input id="addFp" placeholder="Their fingerprint, e.g. AB12-CD34-…">
+      <button id="btnAdd">Verify &amp; add contact</button><div id="addMsg"></div>
+      <h4>Your verified contacts</h4><div id="contactList" class="mut">—</div>
+    </div>
+    <div class="card"><h3>CryptedChat directory</h3><p class="mut">Anonymous handles in CryptedChat. Adding still requires the exact fingerprint.</p><div id="dirList" class="mut">—</div></div>
+  </div>
+
+  <div id="tab-workforce" style="display:none">
+    <div class="card"><h3>🏢 LA TORRE — your workforce, floor by floor</h3>
+      <p class="mut">Tu fuerza de trabajo, piso por piso. The Commander runs the penthouse; every agent below has its own floor. A floor lights up when its agent is deployed — deploy one to open its encrypted channel.</p>
+      <p class="mut" id="agentUsage">—</p><div id="wfMsg"></div><div id="agentList"></div></div>
+    <div class="card"><h3>Custom agent <span class="pill">Workforce plan</span></h3>
+      <p class="mut">Build your own agent for your trade — it is added as a new floor of your tower. Custom agents are a Workforce plan feature.</p>
+      <input id="caName" placeholder="Agent name, e.g. Intake Rosa">
+      <input id="caDesc" placeholder="What it does, e.g. Answers new-client intake questions">
+      <button id="btnCustom" class="ghost">Create custom agent</button><div id="caMsg"></div>
+      <div id="customList"></div>
+    </div>
+  </div>
+
+  <div id="tab-pricing" style="display:none">
+    <div class="card"><h3><img class="logoSm" src="/logo.svg" alt="">CryptedChat plans</h3>
+      <div id="planBanner" class="mut">Loading your plan…</div>
+      <div id="payMsg"></div>
+      <div id="planCards"></div>
+      <div id="payInstructions"></div>
+      <p class="mut">📖 Read exactly how the encryption and anonymity work — protocols, what the server stores, honest limits: <a href="/security" style="color:var(--acc)">Security &amp; privacy architecture</a>.</p>
+      <p class="mut">How paying works — honestly: there is <b>no card charge and no auto-billing</b>. You send payment by Zelle or Cash App, <b>or pay with crypto (USDT on TRON) through the configured payment provider</b> — non-custodial, from your own wallet, verified on-chain by the provider. Your plan activates when the operator confirms receipt, and it runs 30 days. <b>Personal is $9.99/mo</b> — new accounts start with a <b>7-day free trial</b> (no card required). Cuando pagas con cripto, el proveedor de pagos verifica el pago en la cadena y el operador confirma la recepción — sin custodia, desde tu propia wallet. When a trial or a paid period ends without renewal, the account becomes <b>read-only</b>: you keep every message and contact, and sending resumes the moment a plan is activated. Your messages and existing agent channels are never lost.</p>
+    </div>
+  </div>
+
+  <div id="tab-security" style="display:none">
+    <div class="card"><h3>Security</h3>
+      <p class="mut">Person-to-person channels use a <b>Double Ratchet</b> (per-message keys, forward secrecy, post-compromise healing) set up X3DH-style, hybrid with <b>ML-KEM-768 post-quantum</b> key exchange when both sides support it — all in your browser. The server stores ciphertext only and never sees plaintext or private keys. Channels from before the hardening use the legacy static ECDH scheme and stay readable; they upgrade automatically when both sides run the current app. Full details, the metadata table and the honest limits: <a href="/security" style="color:var(--acc)">Security &amp; privacy architecture</a>.</p>
+      <p class="mut">Honest limit: your private key is bound to this browser/device. A new device mints a fresh key, and older person messages sealed to the previous key won't decrypt there.</p>
+      <div id="secInfo" class="mono"></div>
+      <div id="secSafety" class="mono" style="margin-top:8px"></div>
+      <div id="secBundle" class="mut" style="margin-top:6px"></div>
+    </div>
+    <div class="card"><h3>Device security — auto-lock &amp; WIPE</h3>
+      <p class="mut">Auto-lock hides the app and drops keys from memory after inactivity. It is a screen lock, not encryption at rest: until you WIPE, key material remains in this browser's storage.</p>
+      <div class="row"><label class="mut">Auto-lock after
+        <select id="lockSel" style="width:auto;display:inline-block">
+          <option value="0">Never</option><option value="1">1 minute</option>
+          <option value="5">5 minutes</option><option value="15">15 minutes</option>
+        </select> of inactivity</label>
+      <button class="ghost" data-act="lock">Lock now</button></div>
+      <hr style="border-color:var(--line)">
+      <p class="mut"><b>WIPE this identity from this device:</b> destroys its keys (identity, signing, prekey and ratchet state) stored in this browser. Everything the server holds for it becomes permanently undecryptable — the cryptographic equivalent of shredding. This cannot be undone.</p>
+      <div class="row"><input id="wipeBox" placeholder="Type WIPE to confirm" style="flex:1"><button id="btnWipe" style="background:var(--bad);color:#fff">WIPE 🗑</button></div>
+      <div id="wipeMsg"></div>
+    </div>
+    <div class="card"><h3>Sealed-message alerts 🔔</h3>
+      <p class="mut">Optional: get a device notification when a sealed message arrives. The notification says only <b>“You have a sealed message”</b> — never a sender, never a preview. To deliver it, the server stores this browser's push subscription (an endpoint address + push keys) for as long as alerts are on; your push provider (Apple, Google or Mozilla) sees that a notification was delivered, and when — never its content, because it carries none. Turning alerts off deletes the stored subscription. / Opcional: recibe un aviso que solo dice <b>«Tienes un mensaje sellado»</b>, sin remitente ni vista previa. Al desactivarlo, la suscripción guardada se borra.</p>
+      <div class="row"><button id="btnPush" class="ghost">Enable alerts</button><span id="pushState" class="mut">…</span></div>
+    </div>
+    <div class="card"><h3>Your plan &amp; audit log</h3>
+      <p class="mut" id="auditPlanLine">—</p>
+      <div class="row"><button id="btnAudit" class="ghost">View audit log</button>
+      <button id="btnAuditExport" class="ghost">Export audit log</button></div>
+      <div id="auditMsg"></div><div id="auditList"></div>
+      <p class="mut">Audit log view is a Business feature; export is Business Pro / Workforce. Priority support (Business Pro / Workforce): message the SENTINEL-1 or COMMANDER-1 channel and mark your message “PRIORITY” — it is answered first inside CryptedChat.</p>
+    </div>
+  </div>
+</section>
+<!-- GUEST ROOM -->
+<section id="guestView" style="display:none">
+  <div id="guestStatus" class="card" style="display:none"></div>
+  <div class="card" id="guestJoinCard"><h3>🔥 Anonymous guest room</h3>
+    <p class="mut">No account. No name. No phone. Messages are encrypted in your browser; the key lives only in this link. Anyone with the link can read the room — share it carefully. Rooms auto-burn in 24 hours.</p>
+    <p class="mut">Pick any throwaway name — it exists only inside this room:</p>
+    <input id="guestName" maxlength="24" placeholder="Guest-XXXX">
+    <button id="btnGuestJoin">Join the room</button>
+    <div id="guestJoinMsg"></div>
+  </div>
+  <div class="card" id="guestRoomCard" style="display:none">
+    <div class="row" style="justify-content:space-between"><strong>🔥 Guest room</strong><span class="pill">burns in <span class="guestCount">--:--:--</span></span></div>
+    <p class="mut">In the room: <span id="guestParts">—</span></p>
+    <div id="guestThread"></div>
+    <div class="row"><input id="guestMsgBox" maxlength="8000" placeholder="Write an encrypted message…" style="flex:1">
+    <button id="btnGuestSend">Send 🔒</button></div>
+    <div id="guestSendMsg"></div>
+    <div class="row" style="margin-top:8px"><button id="btnCopyLink" class="ghost">Copy room link</button>
+    <button id="btnBurn" class="ghost" style="display:none;border-color:var(--bad);color:var(--bad)">🔥 Burn this room now</button></div>
+    <p class="mut">No account. No name. No phone. Messages are encrypted in your browser; the key lives only in this link — the part after the # is never sent to our server, so we can't read this room. Anyone with the link can read it — share it carefully. This room auto-burns in 24 hours.</p>
+  </div>
+  <div class="card" style="border-color:var(--acc)"><div class="row" style="justify-content:space-between"><span>🔥 <b>This room burns in <span class="guestCount">--:--:--</span>.</b> <span class="mut">Keep your identity and rooms forever — start your 7-day free trial of CryptedChat Personal.</span></span><a href="/"><button>Start free trial</button></a></div></div>
+</section>
+<footer class="foot"><img src="/logo.svg" alt="CryptedChat logo — an encrypted bank safe" style="height:30px;width:30px"><br><b>CryptedChat</b><br><b>Anonymous. Encrypted. Yours.</b> · Anónimo. Encriptado. Tuyo.<br>End-to-end encrypted · The server never sees your messages · Sin correo, sin teléfono, sin nombre real<br><a href="/security" style="color:var(--acc)">Security &amp; privacy architecture — how it works, what the server sees, honest limits</a></footer>
+</main>
+<script src="/crypto.js"></script>
+<script src="/ratchet.js"></script>
+<script src="/groups.js"></script>
+<script src="/pq.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const AGENTS=[
+ ["commander-1","COMMANDER-1 · Commander","Coordinates the workforce and turns orders into a plan."],
+ ["sentinel-1","SENTINEL-1 · Sentinel","Watches security, flags risks, can veto unsafe actions."],
+ ["oracle-1","ORACLE-1 · Oracle","Research and analysis on demand."],
+ ["ghost-1","GHOST-1 · Ghost","Privacy and anonymity operations."],
+ ["ledger-1","LEDGER-1 · Ledger","Records, audit trail and numbers."],
+ ["forge-1","FORGE-1 · Forge","Builds tools, pages and automations."],
+ ["scout-1","SCOUT-1 · Scout","Finds leads, people and opportunities."],
+ ["counsel-1","COUNSEL-1 · Counsel","Checks wording, risk and compliance before anything sends."]];
+let me=null, myKeys=null, curConv=null, curKey=null, pollTimer=null;
+const store={
+  get ids(){ try{return JSON.parse(localStorage.getItem("vaultIds")||"{}")}catch(e){return{}} },
+  save(handle,rec){ const all=this.ids; all[handle]=rec; localStorage.setItem("vaultIds",JSON.stringify(all)); }
+};
+/* ================= 2026-11-25 HARDENING: ratchet sessions, bundles, lock, wipe ================= */
+const u8b64=u=>{ let s=""; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode(...u.subarray(i,i+0x8000)); return btoa(s); };
+const b64u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let curLegacyKey=null, curSession=null, curPeer=null;
+const ratchetStore={
+  all(){ try{return JSON.parse(localStorage.getItem("vaultRatchetV2")||"{}")}catch(e){return{}} },
+  get(k){ return this.all()[k]||null; },
+  set(k,v){ const a=this.all(); if(v) a[k]=v; else delete a[k]; localStorage.setItem("vaultRatchetV2",JSON.stringify(a)); }
+};
+const sessKey=convId=>me+":"+convId;
+function saveSession(){ if(curConv) ratchetStore.set(sessKey(curConv.id), curSession); }
+/* ================= 2026-11-26 SEALED SENDER: posting tokens, sender attribution =================
+   The server stores NO sender on a message. Authorship lives inside the
+   encrypted envelope (crypto.js wrapSealed for legacy/agent channels,
+   ratchet sv=1 envelopes for V2), and posting is authorized by a
+   per-conversation POSTING TOKEN the server issued to this participant
+   (only its SHA-256 hash exists server-side). Tokens live in this
+   browser alongside ratchet state and are destroyed by WIPE /
+   forget-all, exactly like key material. AD for new ratchet messages
+   binds conversation id + protocol tag — never a handle. */
+const SEALED_AD_TAG="cc-sealed-v2";
+const sealedAdBase=convId=>convId+"|"+SEALED_AD_TAG;
+const postTokenStore={
+  all(){ try{return JSON.parse(localStorage.getItem("vaultPostTokens")||"{}")}catch(e){return{}} },
+  get(k){ return this.all()[k]||null; },
+  set(k,v){ const a=this.all(); if(v) a[k]=v; else delete a[k]; localStorage.setItem("vaultPostTokens",JSON.stringify(a)); },
+  clearMine(){ const a=this.all(); Object.keys(a).filter(k=>k.indexOf(me+":")===0).forEach(k=>delete a[k]); localStorage.setItem("vaultPostTokens",JSON.stringify(a)); }
+};
+const ownMsgStore={
+  all(){ try{return JSON.parse(localStorage.getItem("vaultTextOwn")||"{}")}catch(e){return{}} },
+  has(convId,id){ const a=this.all(); return !!((a[me]||{})[convId]||[]).includes(id); },
+  add(convId,id){ if(!me||!convId||!id) return; const a=this.all(); a[me]=a[me]||{}; const l=a[me][convId]=a[me][convId]||[]; if(!l.includes(id)){ l.push(id); if(l.length>300) l.splice(0,l.length-300); localStorage.setItem("vaultTextOwn",JSON.stringify(a)); } },
+  clearMine(){ const a=this.all(); delete a[me]; localStorage.setItem("vaultTextOwn",JSON.stringify(a)); }
+};
+const msgFrom=new Map(); // msgId -> sender handle proven from INSIDE the envelope (this session only)
+async function ensurePostingToken(conv){
+  if(!conv) return null;
+  if(conv.postingToken){ postTokenStore.set(sessKey(conv.id), conv.postingToken); conv.postingToken=null; }
+  let tok=postTokenStore.get(sessKey(conv.id));
+  if(tok) return tok;
+  const r=await api("/api/conversations/token","POST",{conversationId:conv.id,participant:me});
+  postTokenStore.set(sessKey(conv.id), r.postingToken);
+  return r.postingToken;
+}
+async function postSealed(conv,sealed){
+  // Post with the conversation token; on a 403 (stale/unknown token —
+  // e.g. the server DB was rebuilt) forget it, mint a fresh one, retry ONCE.
+  let tok=await ensurePostingToken(conv);
+  try{
+    const r=await api("/api/messages","POST",{conversationId:conv.id,token:tok,ciphertext:sealed.ciphertext,iv:sealed.iv});
+    ownMsgStore.add(conv.id, r.id);
+    return r;
+  }catch(e){
+    if(e.status!==403) throw e;
+    postTokenStore.set(sessKey(conv.id), null);
+    tok=await ensurePostingToken(conv);
+    const r=await api("/api/messages","POST",{conversationId:conv.id,token:tok,ciphertext:sealed.ciphertext,iv:sealed.iv});
+    ownMsgStore.add(conv.id, r.id);
+    return r;
+  }
+}
+async function ensureBundle(){
+  if(!me||!myKeys) return;
+  try{
+    if(!myKeys.signPriv){ const s=await VaultRatchet.generateSigningKeys(); myKeys.signPriv=s.priv; myKeys.signPub=s.pub; }
+    if(!myKeys.spkPriv){ const k=await VaultRatchet.genECDH(); myKeys.spkPriv=k.priv; myKeys.spkPub=k.pub; }
+    let pqBytes=null;
+    if(window.PQKEM && (await PQKEM.ready) && PQKEM.ok){
+      if(!myKeys.pqPrivB64){ const kp=PQKEM.ml_kem768.keygen(); myKeys.pqPrivB64=u8b64(kp.secretKey); myKeys.pqPubB64=u8b64(kp.publicKey); }
+      pqBytes=b64u8(myKeys.pqPubB64);
+    }
+    if(!myKeys.bundleV2 || (pqBytes && myKeys.bundleV2!=="hybrid")){
+      const sig=await VaultRatchet.signBundle(myKeys.signPriv, myKeys.spkPub, pqBytes);
+      await api("/api/prekeys","POST",{handle:me,signingPub:myKeys.signPub,signedPrekeyPub:myKeys.spkPub,spkSignature:sig,pqPub:myKeys.pqPubB64||null,pqSignature:null});
+      myKeys.bundleV2=pqBytes?"hybrid":"classical";
+    }
+  }catch(e){ /* bundle stays unregistered (e.g. signing key already bound to a different key): legacy channels keep working */ }
+  store.save(me,myKeys);
+  try{ $("secSafety").textContent="your safety number: "+(await VaultRatchet.safetyNumber(myKeys.pub, myKeys.signPub||null)); }catch(e){}
+  try{ $("secBundle").textContent="Prekey bundle: "+(myKeys.bundleV2?("registered ("+myKeys.bundleV2+") — contacts can start forward-secret, "+(myKeys.bundleV2==="hybrid"?"post-quantum hybrid":"classical")+" sessions with you"):"not registered — your channels stay on the legacy scheme until it registers"); }catch(e){}
+}
+async function tryInitSession(peer){
+  try{
+    const r=await api("/api/prekeys?handle="+encodeURIComponent(peer.handle));
+    const b=r.bundle; if(!b) return null;
+    const dirSign=peer.signing_pub?JSON.parse(peer.signing_pub):null;
+    if(dirSign && JSON.stringify(dirSign)!==JSON.stringify(b.signing_pub)) return null;
+    if(b.directory_signing_pub && JSON.stringify(b.directory_signing_pub)!==JSON.stringify(b.signing_pub)) return null;
+    const pqBytes=b.pq_pub?b64u8(b.pq_pub):null;
+    if(!(await VaultRatchet.verifyBundle(b.signing_pub, b.signed_prekey_pub, pqBytes, b.spk_signature))) return null;
+    let pqSecret=null, pqCtB64=null;
+    if(pqBytes && window.PQKEM && (await PQKEM.ready) && PQKEM.ok){
+      const e=PQKEM.ml_kem768.encapsulate(pqBytes); pqSecret=e.sharedSecret; pqCtB64=u8b64(e.cipherText);
+    }
+    return await VaultRatchet.sessionInitInitiator({myIdPriv:myKeys.priv, peerIdPub:JSON.parse(peer.public_key), peerSpkPub:b.signed_prekey_pub, pqSecret, pqCtB64});
+  }catch(e){ return null; }
+}
+async function tryResponderSession(env){
+  if(!myKeys.spkPriv) return null;
+  try{
+    let pqSecret=null;
+    if(env.init && env.init.pqct && myKeys.pqPrivB64 && window.PQKEM && (await PQKEM.ready) && PQKEM.ok){
+      pqSecret=PQKEM.ml_kem768.decapsulate(b64u8(env.init.pqct), b64u8(myKeys.pqPrivB64));
+    }
+    return await VaultRatchet.sessionInitResponder({myIdPriv:myKeys.priv, mySpkPriv:myKeys.spkPriv, peerIdPub:JSON.parse(curPeer.public_key), init:env.init, pqSecret});
+  }catch(e){ return null; }
+}
+/* ---- auto-lock ---- */
+let lockTimer=null;
+function lockMins(){ return parseInt(localStorage.getItem("vaultLockMins")||"0",10)||0; }
+function armLock(){ clearTimeout(lockTimer); const m=lockMins(); if(m>0 && me) lockTimer=setTimeout(doLock, m*60000); }
+function doLock(){
+  if(!me) return;
+  me=null; myKeys=null; curConv=null; curKey=null; curLegacyKey=null; curSession=null; curPeer=null; ptCache.clear();
+  clearInterval(pollTimer); clearInterval(textPoll); showGate();
+  $("gateMsg").innerHTML="<span class='mut'>🔒 Locked. Keys were dropped from memory — they remain in this browser's storage until you WIPE (Security tab).</span>";
+}
+["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{ if(me) armLock(); },{passive:true}));
+function forgetAll(){
+  if(!confirm("Remove ALL CryptedChat identities and ratchet state from this device? Server ciphertext becomes undecryptable from here. This cannot be undone.")) return;
+  localStorage.removeItem("vaultIds"); localStorage.removeItem("vaultRatchetV2");
+  localStorage.removeItem("vaultPostTokens"); localStorage.removeItem("vaultTextOwn");
+  localStorage.removeItem("vaultGroupsV1");
+  me=null; myKeys=null; curConv=null; ptCache.clear(); clearInterval(pollTimer); clearInterval(textPoll); showGate();
+  $("gateMsg").innerHTML="<span class='ok'>✓ All local CryptedChat data forgotten on this device.</span>";
+}
+/* ---- verify / safety numbers ---- */
+async function safetyFor(peer){
+  const sign=peer.signing_pub?JSON.parse(peer.signing_pub):null;
+  return { fp: peer.fingerprint, safety: await VaultRatchet.safetyNumber(JSON.parse(peer.public_key), sign), hasSign: !!sign };
+}
+async function showSafety(handle){
+  const el=$("verifyPeople"); if(!el) return;
+  try{
+    const d=await api("/api/identities"); const peer=d.identities.find(x=>x.handle===handle);
+    if(!peer){ el.innerHTML=""; return; }
+    const s=await safetyFor(peer);
+    el.innerHTML="<div style='border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px'><b>🔍 Verify "+escapeHtml(handle)+"</b>"
+      +"<p class='mut'>Safety number — compare it with the number on <b>their</b> device (their Security tab shows “your safety number”), over a channel you already trust or in person. If it ever changes unexpectedly, stop and re-verify before sending anything sensitive.</p>"
+      +"<div class='mono'>"+s.safety+"</div>"
+      +"<p class='mut'>Identity fingerprint: <span class='mono'>"+s.fp+"</span>"+(s.hasSign?"":"<br>⚠ This contact has no signing key registered yet — their channels use the legacy scheme.")+"</p></div>";
+  }catch(e){}
+}
+async function toggleVerify(){
+  const card=$("verifyCard"); if(!curConv||curConv.kind!=="peer") return;
+  if(card.style.display!=="none"){ card.style.display="none"; return; }
+  card.style.display="block";
+  const other=curConv.a===me?curConv.b:curConv.a;
+  let s={fp:"?",safety:"?",hasSign:false};
+  try{ if(curPeer) s=await safetyFor(curPeer); }catch(e){}
+  const state=curSession
+    ? "🟢 <b>Double Ratchet v2</b> — forward secrecy ON, per-message keys."+(curSession.pq?" <b>Hybrid post-quantum (ML-KEM-768): ON.</b>":" Post-quantum hybrid: OFF for this session (contact's bundle has no ML-KEM key, or PQ module unavailable).")
+    : "🟡 <b>Legacy static encryption (v1)</b> — no forward secrecy. It upgrades automatically when your contact runs the current app with a registered prekey bundle and you reopen this channel. Old messages stay readable either way.";
+  $("verifyBody").innerHTML="<b>🔍 Verify "+escapeHtml(other)+"</b>"
+    +"<p>Safety number — compare with the number on <b>their</b> device (Security tab → “your safety number”) over a channel you already trust, or in person. A changed number means the keys changed: stop and re-verify.</p>"
+    +"<div class='mono'>"+s.safety+"</div>"
+    +"<p>Identity fingerprint: <span class='mono'>"+s.fp+"</span></p><p>"+state+"</p>";
+}
+/* ---- delegated clicks (no inline handlers — strict CSP) ---- */
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  const a=el.dataset.act;
+  if(a==="tab") switchTab(el.dataset.t);
+  else if(a==="enter") enterAs(el.dataset.h);
+  else if(a==="peer") openPeer(el.dataset.h);
+  else if(a==="agent") openAgent(el.dataset.id);
+  else if(a==="resume") resumeChan(el.dataset.id);
+  else if(a==="upgrade") requestUpgrade(el.dataset.plan);
+  else if(a==="paym") choosePayMethod(el.dataset.m, el.dataset.plan);
+  else if(a==="verify") toggleVerify();
+  else if(a==="grprm") groupRemoveMember(el.dataset.h);
+  else if(a==="verifyc") showSafety(el.dataset.h);
+  else if(a==="lock") doLock();
+  else if(a==="forgetall") forgetAll();
+});
+async function api(path,method,body){
+  const r=await fetch(path,{method:method||"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({})); if(!r.ok){ const e=new Error(d.error||("HTTP "+r.status)); e.status=r.status; e.data=d; throw e; } return d;
+}
+const PLANS_UI=[
+ ["personal","Personal","$9.99/mo",9.99,["Person-to-person encrypted messaging","Contacts & fingerprint invites","1 AI agent","Disappearing messages","New accounts: 7-day free trial — no card required"]],
+ ["business","Business","$99/mo",99,["Everything in Personal","Business workspace — plan allowance up to 10 seats","Up to 3 AI agents","Audit log view"]],
+ ["business_pro","Business Pro","$249/mo",249,["Everything in Business","Plan allowance up to 25 seats","Up to 8 AI agents","Audit log view + export","Priority support in-app"]],
+ ["workforce","Workforce","$499/mo",499,["Everything in Business Pro","Plan allowance up to 100 seats","Full AI workforce — all agent blueprints","Custom agents","Audit log view + export","Priority support in-app"]]];
+let planInfo=null, customAgents=[];
+function agentName(id){ const b=AGENTS.find(a=>a[0]===id); if(b) return b[1]; const c=customAgents.find(a=>a.id===id); return c?("✦ "+c.name+" · Custom agent"):id; }
+let curTab="texts";
+function switchTab(t){ curTab=t; document.querySelectorAll(".tabs button[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===t)); ["texts","workforce","people","pricing","security"].forEach(x=>$("tab-"+x).style.display=x===t?"block":"none"); if(t==="texts"){ Object.keys(textMeta).forEach(k=>{ lastAlerted[k]=textMeta[k].lastId; }); $("sealedAlert").style.display="none"; loadTexts(); } }
+function showPaywall(msg){
+  switchTab("pricing");
+  $("payMsg").innerHTML="<p class='err'>🔒 "+escapeHtml(msg||"That feature is part of a paid plan.")+"</p><p class='mut'>Pick a plan below — no card, no auto-billing. You pay by Zelle or Cash App and the operator activates your plan when they confirm receipt.</p>";
+  $("tab-pricing").scrollIntoView({behavior:"smooth"});
+}
+async function loadPlan(){
+  try{
+    planInfo=await api("/api/plan?handle="+encodeURIComponent(me));
+    const p=planInfo;
+    $("agentUsage").textContent="Your plan: "+p.plan_name+" — "+p.agents_used+" / "+(p.agent_limit>=100?"100":p.agent_limit)+" AI agents deployed · plan allowance: "+p.seats+" seat(s)"+(p.workspace?" · Business workspace: ON":" · Business workspace: paid plans");
+    $("auditPlanLine").textContent="Current plan: "+p.plan_name+(p.period_end?(" · active until "+new Date(p.period_end*1000).toLocaleDateString()):"");
+    let banner="<p>Your current plan: <b>"+p.plan_name+"</b>"+(p.price?(" — $"+p.price+"/month"):"")+(p.period_end?(" · active until "+new Date(p.period_end*1000).toLocaleDateString()):"")+"</p>";
+    if(p.in_trial) banner+="<p class='ok'>🎁 <b>Free trial: "+p.trial_days_left+" day(s) left</b> — full Personal features until "+new Date(p.trial_end*1000).toLocaleDateString()+". Activate Personal ($9.99/mo) below any time to keep sending after the trial — no card required.</p>";
+    if(p.read_only) banner+="<p class='err'>🔒 <b>Your free trial has ended — this account is read-only.</b> You can still read all your messages and contacts, but sending, deploying agents and opening new channels are paused. Activate Personal ($9.99/mo) or any plan below to unlock — nothing was deleted.</p>";
+    if(p.expired) banner+="<p class='err'>Your paid plan period ended. Renew below — nothing was deleted; your messages and contacts are all still here.</p>";
+    if((p.pending_requests||[]).length) banner+="<p class='ok'>⏳ Plan request pending: "+p.pending_requests.map(r=>r.plan+" ($"+r.amount+")"+(r.pay_method==="crypto" ? (r.pay_status==="paid" ? " — ₿ crypto PAID via payment provider, waiting for operator confirmation" : " — ₿ pay with crypto: <a href='"+r.pay_url+"' target='_blank' rel='noopener' style='color:var(--acc)'>payment provider link</a>") : "")).join(", ")+" — it activates when the founder confirms your payment.</p>";
+    $("planBanner").innerHTML=banner;
+    if(p.in_trial) $("planStrip").innerHTML="<div class='card' style='border-color:var(--acc)'><div class='row' style='justify-content:space-between'><span>🎁 <b>Free trial — "+p.trial_days_left+" day(s) left</b> <span class='mut'>of Personal. After the trial your account becomes read-only until a plan is active.</span></span><button data-act='tab' data-t='pricing'>Activate Personal — $9.99/mo</button></div></div>";
+    else if(p.read_only) $("planStrip").innerHTML="<div class='card' style='border-color:var(--bad)'><div class='row' style='justify-content:space-between'><span>🔒 <b>Read-only — your trial has ended.</b> <span class='mut'>Reading still works; sending is paused. Nothing was deleted.</span></span><button data-act='tab' data-t='pricing'>Activate a plan</button></div></div>";
+    else $("planStrip").innerHTML="";
+    $("planCards").innerHTML=PLANS_UI.map(pl=>{
+      const cur=p.plan===pl[0];
+      let action;
+      if(cur && pl[0]==="personal" && !p.paid_personal && !p.grandfathered){
+        action="<button data-act='upgrade' data-plan='personal'>Activate Personal — $9.99/mo</button>"+(p.in_trial?" <span class='mut'>Your trial is active — activate any time.</span>":" <span class='err'>Trial ended — activate to unlock sending.</span>");
+      } else if(cur){ action="<span class='ok'>✓ Your current plan</span>"; }
+      else if(pl[3]>0){ action="<button data-act='upgrade' data-plan='"+pl[0]+"'>"+(pl[0]==="personal"?"Activate ":"Upgrade to ")+pl[1]+"</button>"; }
+      else action="";
+      return "<div class='card' style='margin:10px 0'><div class='row' style='justify-content:space-between'><b>"+pl[1]+"</b><span class='pill'>"+pl[2]+"</span></div><ul class='mut'>"+pl[4].map(f=>"<li>"+f+"</li>").join("")+"</ul>"+action+"</div>";
+    }).join("");
+  }catch(e){}
+}
+async function requestUpgrade(planKey){
+  $("payMsg").innerHTML="";
+  let cryptoOn=false, rails=[];
+  try{ const pl=await api("/api/plans","GET"); cryptoOn=!!(pl.payment&&pl.payment.crypto&&pl.payment.crypto.enabled); rails=(pl.payment.crypto||{}).rails||[]; }catch(e){}
+  const railTxt=rails.map(x=>x.token+" ("+x.network+")").join(" · ");
+  $("payInstructions").innerHTML="<div class='card' style='border-color:var(--acc)'><h4>How do you want to pay?</h4>"
+    +"<p><button data-act='paym' data-m='zelle' data-plan='"+planKey+"'>Zelle / Cash App</button></p>"
+    +(cryptoOn? "<p><button data-act='paym' data-m='crypto' data-plan='"+planKey+"'>₿ Crypto — payment provider"+(railTxt? " · "+escapeHtml(railTxt):"")+"</button> <span class='mut'>Pagas con cripto desde tu propia wallet / Pay with crypto from your own wallet.</span></p>" : "")
+    +"</div>";
+  $("payInstructions").scrollIntoView({behavior:"smooth"});
+}
+window.requestUpgrade=requestUpgrade;
+async function choosePayMethod(method, planKey){
+  $("payMsg").innerHTML="";
+  try{
+    const r=await api("/api/upgrades","POST",{handle:me,plan:planKey,method});
+    if(method==="crypto" && r.request && r.request.pay_url){
+      $("payInstructions").innerHTML="<div class='card' style='border-color:var(--ok)'><h4>✅ Crypto payment request saved — PENDING</h4><p>"+escapeHtml(r.message)+"</p>"
+        +"<p><a href='"+escapeHtml(r.request.pay_url)+"' target='_blank' rel='noopener'><button>₿ Pay $"+r.request.amount+" with payment provider</button></a></p>"
+        +"<p class='mono'>"+escapeHtml(r.request.pay_url)+"</p>"
+        +"<p class='mut'>Rail / Riel: "+escapeHtml(r.request.pay_token||"")+" · "+escapeHtml(r.request.pay_network||"")+" · Ref: "+escapeHtml(r.request.pay_link_id||"")+"<br>"+escapeHtml(((r.payment||{}).crypto||{}).note||"")+"</p></div>";
+    } else {
+      $("payInstructions").innerHTML="<div class='card' style='border-color:var(--ok)'><h4>✅ Upgrade request saved — PENDING</h4><p>"+escapeHtml(r.message)+"</p><p class='mono'>"+escapeHtml(r.payment.zelle)+"<br>"+escapeHtml(r.payment.cashapp)+"</p><p class='mut'>"+escapeHtml(r.payment.note)+"</p></div>";
+    }
+    await loadPlan();
+  }catch(e){ $("payMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+}
+window.choosePayMethod=choosePayMethod;
+function showGate(){
+  $("gate").style.display="block"; $("app").style.display="none"; $("whoami").textContent="";
+  const ids=Object.keys(store.ids);
+  $("localIds").innerHTML=ids.length? "<p class='mut'>Identities on this device:</p>"+ids.map(h=>"<div class='row'><span class='mono'>"+h+"</span><button class='ghost' data-act='enter' data-h='"+h+"'>Enter as "+h+"</button></div>").join("") : "<p class='mut'>No identity on this device yet.</p>";
+}
+async function enterAs(handle){
+  const rec=store.ids[handle]; if(!rec) return;
+  me=handle; myKeys=rec;
+  $("gate").style.display="none"; $("app").style.display="block";
+  $("whoami").innerHTML="You are <b>"+handle+"</b><br><span class='mono'>"+rec.fingerprint+"</span>";
+  $("myInvite").textContent=handle+" · "+rec.fingerprint;
+  $("secInfo").textContent="handle: "+handle+"\nfingerprint: "+rec.fingerprint;
+  $("lockSel").value=String(lockMins());
+  await ensureBundle();
+  registerSW(); refreshPushUI();
+  armLock();
+  clearInterval(textPoll); textPoll=setInterval(()=>{ if(me) loadTexts(); },20000);
+  await refreshAll();
+}
+window.enterAs=enterAs;
+$("btnCreate").onclick=async()=>{
+  const handle=$("newHandle").value.trim().toLowerCase();
+  $("gateMsg").innerHTML=""; $("btnCreate").disabled=true;
+  try{
+    const keys=await VaultCrypto.generateIdentityKeys();
+    const fp=await VaultCrypto.fingerprintOf(keys.pub);
+    await api("/api/identities","POST",{handle,fingerprint:fp,publicKey:keys.pub});
+    store.save(handle,{priv:keys.priv,pub:keys.pub,fingerprint:fp});
+    await enterAs(handle);
+  }catch(e){ $("gateMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+  $("btnCreate").disabled=false;
+};
+$("btnSwitch").onclick=()=>{ me=null; myKeys=null; curConv=null; curKey=null; curLegacyKey=null; curSession=null; curPeer=null; ptCache.clear(); clearInterval(pollTimer); clearInterval(textPoll); clearTimeout(lockTimer); showGate(); };
+$("lockSel").onchange=()=>{ localStorage.setItem("vaultLockMins",$("lockSel").value); armLock(); };
+$("btnWipe").onclick=()=>{
+  $("wipeMsg").innerHTML="";
+  if(!me){ $("wipeMsg").innerHTML="<span class='err'>Enter as an identity first.</span>"; return; }
+  if($("wipeBox").value.trim()!=="WIPE"){ $("wipeMsg").innerHTML="<span class='err'>Type WIPE (all caps) to confirm — this destroys this identity's keys on this device, permanently.</span>"; return; }
+  const all=store.ids; delete all[me]; localStorage.setItem("vaultIds",JSON.stringify(all));
+  const r=ratchetStore.all(); Object.keys(r).filter(k=>k.indexOf(me+":")===0).forEach(k=>delete r[k]); localStorage.setItem("vaultRatchetV2",JSON.stringify(r));
+  postTokenStore.clearMine(); ownMsgStore.clearMine(); groupStore.clearMine();
+  const gone=me;
+  me=null; myKeys=null; curConv=null; curKey=null; curLegacyKey=null; curSession=null; curPeer=null; ptCache.clear();
+  clearInterval(pollTimer); clearInterval(textPoll); clearTimeout(lockTimer); showGate();
+  $("gateMsg").innerHTML="<span class='ok'>🗑 Wiped. Keys for "+gone+" were destroyed on this device — its server ciphertext is now permanently undecryptable.</span>";
+};
+$("btnCopy").onclick=()=>{ navigator.clipboard && navigator.clipboard.writeText(me+" · "+myKeys.fingerprint); $("btnCopy").textContent="Copied ✓"; setTimeout(()=>$("btnCopy").textContent="Copy invite",1500); };
+document.querySelectorAll(".tabs button[data-tab]").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+async function refreshAll(){ await Promise.all([loadTexts(),loadPeople(),loadAgents(),loadPlan()]); }
+async function loadPeople(){
+  try{
+    const c=await api("/api/contacts?owner="+encodeURIComponent(me));
+    $("contactList").innerHTML=c.contacts.length? c.contacts.map(x=>"<div class='row'><span class='mono'>"+x.handle+"</span><span class='pill'>fingerprint verified ✓</span><button class='ghost' data-act='verifyc' data-h='"+x.handle+"'>🔍 Verify</button><button class='ghost' data-act='peer' data-h='"+x.handle+"'>Open channel</button></div>").join("")+"<div id='verifyPeople'></div>" : "No contacts yet — add one by invite.";
+    const d=await api("/api/identities");
+    $("dirList").innerHTML=d.identities.map(x=>"<div class='row'><span class='mono'>"+x.handle+"</span><span class='mono mut'>"+x.fingerprint+"</span></div>").join("")||"—";
+  }catch(e){}
+}
+$("btnAdd").onclick=async()=>{
+  $("addMsg").innerHTML="";
+  try{
+    const r=await api("/api/contacts","POST",{owner:me,contactHandle:$("addHandle").value.trim(),fingerprint:$("addFp").value.trim()});
+    $("addMsg").innerHTML="<span class='ok'>✓ Verified — "+r.contact+" added.</span>"; await loadPeople();
+  }catch(e){ $("addMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+};
+/* ---------- New text flow (Texts tab) ---------- */
+$("btnTextGo").onclick=async()=>{
+  $("textGoMsg").innerHTML="";
+  const h=$("textContactSel").value;
+  if(!h){ $("textGoMsg").innerHTML="<span class='err'>No verified contact selected yet — add one by invite below, or in the People tab.</span>"; return; }
+  await openPeer(h);
+  $("msgBox").focus();
+};
+$("btnTextInvite").onclick=async()=>{
+  $("textInviteMsg").innerHTML="";
+  const h=$("textHandle").value.trim();
+  try{
+    const r=await api("/api/contacts","POST",{owner:me,contactHandle:h,fingerprint:$("textFp").value.trim()});
+    $("textInviteMsg").innerHTML="<span class='ok'>✓ Verified — "+escapeHtml(r.contact)+" added. Opening your encrypted thread…</span>";
+    await loadPeople();
+    await openPeer(r.contact||h);
+    $("msgBox").focus();
+  }catch(e){ $("textInviteMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+};
+function floorHtml(id,title,desc,label,isPH,lit){
+  return "<div class='floor"+(isPH?" penthouse":"")+(lit?" lit":"")+"'>"
+    +"<div class='fwin' aria-hidden='true'></div>"
+    +"<div class='finfo'><div class='flabel'>"+label+"</div><b>"+escapeHtml(title)+"</b>"
+    +"<div class='mut'>"+escapeHtml(desc)+"</div>"
+    +"<div class='fstatus "+(lit?"on":"off")+"'>"+(lit?"● LIT — on duty, channel open":"○ Dark — not deployed yet")+"</div></div>"
+    +"<button class='ghost' data-act='agent' data-id='"+id+"'>"+(lit?"Open floor":"Deploy / open channel")+"</button></div>";
+}
+async function loadAgents(){
+  try{ const r=await api("/api/agents/custom?owner="+encodeURIComponent(me)); customAgents=r.agents||[]; }catch(e){ customAgents=[]; }
+  let deployed=new Set();
+  try{ const cv=await api("/api/conversations?participant="+encodeURIComponent(me)); (cv.conversations||[]).filter(c=>c.kind==="agent").forEach(c=>deployed.add(c.b)); }catch(e){}
+  const total=AGENTS.length;
+  let tower="<div class='tower'><div class='spire'></div><div class='crown'></div>";
+  tower+=AGENTS.map((a,i)=>{
+    const isPH=i===0;
+    const label=isPH?"PH · PENTHOUSE":("FLOOR "+(total-i)+" OF "+total);
+    return floorHtml(a[0],a[1],a[2],label,isPH,deployed.has(a[0]));
+  }).join("");
+  tower+=customAgents.map(a=>floorHtml(a.id,"✦ "+a.name+" · Custom agent",a.description||"","NEW FLOOR · CUSTOM",false,deployed.has(a.id))).join("");
+  tower+="<div class='tbase'>CRYPTEDCHAT · LA TORRE</div></div>";
+  $("agentList").innerHTML=tower;
+  $("customList").innerHTML=customAgents.length? "<h4>Your custom agents — new floors of La Torre</h4>"+customAgents.map(a=>"<div class='row' style='justify-content:space-between'><div><b>✦ "+escapeHtml(a.name)+"</b><div class='mut'>"+escapeHtml(a.description||"")+"</div></div><button class='ghost' data-act='agent' data-id='"+a.id+"'>Deploy / open channel</button></div>").join("<hr style='border-color:var(--line)'>") : "";
+}
+async function openAgent(agentId){
+  try{
+    const conv=await api("/api/conversations","POST",{a:me,b:agentId,kind:"agent"});
+    switchTab("texts"); openThread(conv,null); await loadPlan(); await loadTexts(); await loadAgents();
+  }catch(e){
+    if(e.status===402){ showPaywall(e.message); await loadPlan(); }
+    else { $("wfMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+  }
+}
+window.openAgent=openAgent;
+$("btnCustom").onclick=async()=>{
+  $("caMsg").innerHTML="";
+  try{
+    await api("/api/agents/custom","POST",{owner:me,name:$("caName").value.trim(),description:$("caDesc").value.trim()});
+    $("caName").value=""; $("caDesc").value=""; $("caMsg").innerHTML="<span class='ok'>✓ Custom agent created — new floor added to La Torre.</span>"; await loadAgents();
+  }catch(e){
+    if(e.status===402) showPaywall(e.message); else $("caMsg").innerHTML="<span class='err'>"+e.message+"</span>";
+  }
+};
+$("btnAudit").onclick=async()=>{
+  $("auditMsg").innerHTML=""; $("auditList").innerHTML="";
+  try{
+    const r=await api("/api/audit?handle="+encodeURIComponent(me));
+    $("auditList").innerHTML=r.events.length? r.events.map(ev=>"<div class='mono mut'>"+new Date(ev.created_at*1000).toLocaleString()+" · "+escapeHtml(ev.event)+" · "+escapeHtml(ev.detail||"")+"</div>").join("") : "<p class='mut'>No audit events for your handle yet.</p>";
+  }catch(e){
+    if(e.status===402) showPaywall(e.message); else $("auditMsg").innerHTML="<span class='err'>"+e.message+"</span>";
+  }
+};
+$("btnAuditExport").onclick=async()=>{
+  $("auditMsg").innerHTML="";
+  try{
+    const r=await api("/api/audit/export?handle="+encodeURIComponent(me));
+    const blob=new Blob([JSON.stringify(r,null,2)],{type:"application/json"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="cryptedchat-audit-export.json"; a.click(); URL.revokeObjectURL(a.href);
+    $("auditMsg").innerHTML="<span class='ok'>✓ Audit log exported.</span>";
+  }catch(e){
+    if(e.status===402) showPaywall(e.message); else $("auditMsg").innerHTML="<span class='err'>"+e.message+"</span>";
+  }
+};
+async function openPeer(handle){
+  try{
+    const conv=await api("/api/conversations","POST",{a:me,b:handle,kind:"peer"});
+    const d=await api("/api/identities");
+    const peer=d.identities.find(x=>x.handle===handle);
+    switchTab("texts");
+    await openThread(conv,peer);
+  }catch(e){
+    if(e.status===402){ showPaywall(e.message); await loadPlan(); }
+    else alert(e.message);
+  }
+}
+window.openPeer=openPeer;
+async function loadChannels(){
+  try{
+    const r=await api("/api/conversations?participant="+encodeURIComponent(me));
+    window._convs=r.conversations;
+  }catch(e){ window._convs=window._convs||[]; }
+}
+/* ---------- Encrypted Texts ----------
+   A phone-messages-style face over the EXISTING peer channels: same
+   conversations, same Double Ratchet / legacy sessions, same thread view —
+   nothing about the crypto changes. Agent channels never appear here.
+   HONEST PREVIEW RULE: the server holds ciphertext only and cannot preview
+   it. A row shows "🔒 Encrypted message" unless THIS device already
+   decrypted that exact message during this session (in-memory ptCache) —
+   previews are never fetched, derived server-side, or faked.
+   UNREAD: minimal and client-side only — the last-seen message id per
+   channel lives in this browser's localStorage (like other client state).
+   NO server-side read receipts are added: the metadata discipline from the
+   hardening stands, the server learns nothing about what was read. */
+const textMeta={}; // convId -> {lastId,lastAt} — metadata only, never content, NO sender (sealed sender: the server no longer stores or returns one)
+let textPoll=null;
+function textSeenAll(){ try{ return JSON.parse(localStorage.getItem("vaultTextSeen")||"{}"); }catch(e){ return {}; } }
+function textSeen(convId){ const a=textSeenAll(); return (a[me]||{})[convId]||null; }
+function textMarkSeen(convId,msgId){
+  if(!me||!convId||!msgId) return;
+  const a=textSeenAll(); a[me]=a[me]||{};
+  if(a[me][convId]!==msgId){ a[me][convId]=msgId; try{ localStorage.setItem("vaultTextSeen",JSON.stringify(a)); }catch(e){} }
+  updateTextBadge();
+}
+function textIsUnread(convId){ const m=textMeta[convId]; return !!(m && m.lastId && textSeen(convId)!==m.lastId && !ownMsgStore.has(convId,m.lastId)); }
+const BASE_TITLE=document.title;
+function updateTextBadge(){
+  const b=$("textBadge"); if(!b) return;
+  const n=Object.keys(textMeta).filter(textIsUnread).length;
+  b.style.display=n?"inline-block":"none"; b.textContent=n?String(n):"";
+  try{ document.title=n?("("+n+") "+BASE_TITLE):BASE_TITLE; }catch(e){}
+}
+/* ---- In-app sealed-message alert (2026-11-26 trio) ----
+   The Texts poll already learns (metadata only) when a new sealed message
+   lands. If it arrives while you are on ANOTHER tab, a banner says so —
+   the same fixed words as the push notification, and nothing more: no
+   sender, no preview (the server couldn't provide one anyway). lastAlerted
+   is in-memory only; it just stops the same message banner-ing twice. */
+const lastAlerted={};
+function maybeAlert(peers){
+  if(curTab==="texts") return;
+  const fresh=peers.filter(c=>textIsUnread(c.id) && lastAlerted[c.id]!==textMeta[c.id].lastId && !(curConv&&curConv.id===c.id));
+  if(!fresh.length) return;
+  fresh.forEach(c=>{ lastAlerted[c.id]=textMeta[c.id].lastId; });
+  $("sealedAlertTxt").textContent=fresh.length>1?("You have "+fresh.length+" sealed messages"):"You have a sealed message";
+  $("sealedAlert").style.display="block";
+}
+function textState(conv){
+  const s=ratchetStore.get(sessKey(conv.id));
+  if(s) return "🔒 Ratchet v2"+(s.pq?" · PQ on":"");
+  return "🔒 Legacy v1";
+}
+function textWhen(ts){
+  const d=new Date(ts*1000);
+  if(d.toDateString()===new Date().toDateString()) return d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  return d.toLocaleDateString([], {month:"short",day:"numeric"});
+}
+async function loadTexts(){
+  if(!me) return;
+  try{
+    const r=await api("/api/conversations?participant="+encodeURIComponent(me));
+    window._convs=r.conversations;
+    const peers=r.conversations.filter(c=>c.kind==="peer"||c.kind==="group");
+    // Metadata only (last message id / time per channel — messages carry
+    // no sender anymore). No decryption happens here, and ratchet state
+    // is never touched by listing. Unread excludes this device's own
+    // sends via ownMsgStore (ids this client posted, kept locally).
+    await Promise.all(peers.map(async c=>{
+      try{
+        const mr=await api("/api/messages?conversationId="+c.id+"&participant="+encodeURIComponent(me));
+        const last=mr.messages[mr.messages.length-1];
+        textMeta[c.id]=last?{lastId:last.id,lastAt:last.created_at}:{lastId:null,lastAt:c.created_at};
+      }catch(e){ if(!textMeta[c.id]) textMeta[c.id]={lastId:null,lastAt:c.created_at}; }
+    }));
+    peers.sort((x,y)=>((textMeta[y.id]||{}).lastAt||y.created_at)-((textMeta[x.id]||{}).lastAt||x.created_at));
+    $("textList").innerHTML=peers.length? peers.map(c=>{
+      const m=textMeta[c.id]||{lastAt:c.created_at};
+      const cachedRaw=m.lastId?ptCache.get(m.lastId):null;
+      const cached=(cachedRaw&&cachedRaw!==GRP_CTL)?cachedRaw:null;
+      const prev=!m.lastId?"No messages yet — say hello, it's encrypted.":(cached?(isVoiceText(cached)?"🎙 Voice note":escapeHtml(cached)):"🔒 Encrypted message");
+      if(c.kind==="group"){
+        const cnt=(c.members||[]).length;
+        return "<div class='trow' data-act='resume' data-id='"+c.id+"'>"+(textIsUnread(c.id)?"<span class='tdot'></span>":"")
+          +"<div class='tmain'><div class='row' style='justify-content:space-between'><b>👥 "+escapeHtml(c.name||"Group")+"</b><span class='ttime'>"+textWhen(m.lastAt||c.created_at)+"</span></div>"
+          +"<div class='tprev'>"+prev+"</div><span class='pill'>🔒 Group · Sender Keys · "+cnt+" member"+(cnt===1?"":"s")+"</span></div></div>";
+      }
+      const other=c.a===me?c.b:c.a;
+      return "<div class='trow' data-act='resume' data-id='"+c.id+"'>"+(textIsUnread(c.id)?"<span class='tdot'></span>":"")
+        +"<div class='tmain'><div class='row' style='justify-content:space-between'><b>👤 "+escapeHtml(other)+"</b><span class='ttime'>"+textWhen(m.lastAt||c.created_at)+"</span></div>"
+        +"<div class='tprev'>"+prev+"</div><span class='pill'>"+textState(c)+"</span></div></div>";
+    }).join("") : "No texts yet.<br>Add a person by their handle + fingerprint — “New text” below, or the People tab — then tap their name here to start an encrypted text.";
+    updateTextBadge();
+    maybeAlert(peers);
+    try{
+      const ct=await api("/api/contacts?owner="+encodeURIComponent(me));
+      $("textContactSel").innerHTML=ct.contacts.length? ct.contacts.map(x=>"<option value='"+escapeHtml(x.handle)+"'>"+escapeHtml(x.handle)+"</option>").join("") : "<option value=''>No verified contacts yet</option>";
+      groupContactCache=ct.contacts.map(x=>x.handle);
+      $("grpMembers").innerHTML=ct.contacts.length? ct.contacts.map(x=>"<option value='"+escapeHtml(x.handle)+"'>"+escapeHtml(x.handle)+"</option>").join("") : "<option value=''>No verified contacts yet</option>";
+    }catch(e){}
+  }catch(e){ $("textList").textContent="—"; }
+}
+window.loadTexts=loadTexts;
+async function resumeChan(id){
+  const c=(window._convs||[]).find(x=>x.id===id); if(!c) return;
+  if(c.kind==="peer"){ const other=c.a===me?c.b:c.a; const d=await api("/api/identities"); openThread(c,d.identities.find(x=>x.handle===other)); }
+  else openThread(c,null);
+}
+window.resumeChan=resumeChan;
+async function openThread(conv,peer){
+  curConv=conv; clearInterval(pollTimer);
+  // Sealed sender: stash the posting token the open/create call issued,
+  // or fetch one for a channel reopened from the list (which carries
+  // none). Posting later reuses postSealed's stored token.
+  try{ await ensurePostingToken(conv); }catch(e){}
+  $("threadCard").style.display="block";
+  $("verifyCard").style.display="none";
+  $("groupPanel").style.display="none";
+  if(conv.kind==="group"){
+    curPeer=null; curSession=null; curKey=null; curLegacyKey=null;
+    $("threadTitle").textContent="👥 "+(conv.name||"Group");
+    $("threadFp").textContent="🔒 Group · Sender Keys";
+    $("btnVerify").style.display="none";
+    let roster=null;
+    try{ roster=await syncGroupRoster(conv); }catch(e){}
+    if(roster){
+      const st=groupState(conv.id);
+      if(!st.mine) await rotateMyChain(conv.id, roster.members);
+      await syncGroupDistributions(conv, roster.members);
+      renderGroupPanel(conv, roster);
+    }
+  } else if(conv.kind==="peer"){
+    const other=conv.a===me?conv.b:conv.a;
+    if(!peer){ const d=await api("/api/identities"); peer=d.identities.find(x=>x.handle===other); }
+    curPeer=peer;
+    $("threadTitle").textContent="🔒 "+other;
+    $("threadFp").textContent="peer fingerprint: "+(peer?peer.fingerprint:"?");
+    $("btnVerify").style.display="inline-block";
+    curLegacyKey=await VaultCrypto.sharedKey(myKeys.priv, JSON.parse(peer.public_key));
+    curKey=curLegacyKey;
+    curSession=ratchetStore.get(sessKey(conv.id));
+    if(!curSession && peer) curSession=await tryInitSession(peer);
+    if(curSession) saveSession();
+  } else {
+    curPeer=null; curSession=null;
+    $("threadTitle").textContent="🏢 "+agentName(conv.b);
+    $("threadFp").textContent="agent channel — sealed with your private key";
+    $("btnVerify").style.display="none";
+    curKey=await VaultCrypto.soloKeyV2(myKeys.priv, conv.id);
+    curLegacyKey=await VaultCrypto.soloKey(myKeys.fingerprint, conv.id);
+  }
+  cancelRecording();
+  const isPeer=conv.kind==="peer";
+  $("disappearRow").style.display=isPeer?"block":"none";
+  $("btnMic").style.display=isPeer?"inline-block":"none";
+  if(isPeer){ $("disappearSel").value=String(conv.disappear_seconds||0); updateDisappearState(); }
+  await renderMsgs(); pollTimer=setInterval(renderMsgs,3000);
+  $("threadCard").scrollIntoView({behavior:"smooth"});
+}
+const ptCache=new Map(); // in-memory ONLY: ratchet keys are consumed on decrypt, so plaintext is cached per session, never persisted
+async function decryptMsg(m){
+  if(ptCache.has(m.id)) return ptCache.get(m.id);
+  const pt=await decryptMsgInner(m);
+  if(pt!==null){
+    // A Sender Keys distribution riding a pairwise channel is consumed
+    // silently — it updates group state and is NEVER rendered as a
+    // chat message or used as a list preview.
+    if(curConv && curConv.kind==="peer" && VaultGroups.isControl(pt)){
+      consumeDistribution(pt);
+      ptCache.set(m.id, GRP_CTL);
+      return GRP_CTL;
+    }
+    ptCache.set(m.id, pt);
+  }
+  return pt;
+}
+async function decryptMsgInner(m){
+  if(curConv.kind==="group"){
+    if(!VaultGroups.isGroupWire(m.ciphertext)) return null;
+    const env=VaultGroups.wireToEnvelope(m.ciphertext);
+    if(!env) return null;
+    const st=groupState(curConv.id);
+    const out=await VaultGroups.groupDecrypt(st.recv, env, curConv.id);
+    if(!out) return null;
+    groupStore.set(curConv.id, st);
+    msgFrom.set(m.id, out.from);
+    if(out.from===me) ownMsgStore.add(curConv.id, m.id);
+    return out.body;
+  }
+  if(curConv.kind==="peer" && VaultRatchet.isRatchetWire(m.ciphertext)){
+    const env=VaultRatchet.wireToEnvelope(m.ciphertext);
+    if(!env) return null;
+    let fresh=false;
+    if(env.init && curSession && curSession.role==="init" && curSession.pendingInit){
+      // Simultaneous initiation: deterministic winner = smaller handle.
+      const other=curConv.a===me?curConv.b:curConv.a;
+      if(other<me){ curSession=null; }
+      else return null;
+    }
+    if(!curSession && env.init){ curSession=await tryResponderSession(env); fresh=!!curSession; }
+    if(!curSession) return null;
+    const other=curConv.a===me?curConv.b:curConv.a;
+    // AD attempts, in order: (1) NEW sealed-sender AD (conv id + protocol
+    // tag) with the in-envelope sender REQUIRED to be the known peer —
+    // a peer envelope claiming any other sender (including claiming to
+    // be ME) is rejected by ratchetDecrypt itself, exactly like a
+    // tamper; (2) pre-migration AD (conv id + peer handle) for envelopes
+    // with no sv flag — those messages carry no in-envelope sender, and
+    // attribution = the peer, whose AD + receiving chain verified.
+    // (Own sent ratchet messages do not decrypt on the receiving chain —
+    // the app's standing read-once behavior, unchanged.)
+    let pt=await VaultRatchet.ratchetDecrypt(curSession, env, sealedAdBase(curConv.id), other);
+    if(pt!==null) msgFrom.set(m.id, other);
+    if(pt===null && !env.sv){
+      pt=await VaultRatchet.ratchetDecrypt(curSession, env, curConv.id+"|"+other);
+      if(pt!==null) msgFrom.set(m.id, other);
+    }
+    if(pt===null && fresh){ curSession=null; return null; }
+    if(pt!==null) saveSession();
+    return pt;
+  }
+  if(curConv.kind==="agent"){
+    let pt=await VaultCrypto.decryptText(curKey, m.ciphertext, m.iv);
+    if(pt===null) pt=await VaultCrypto.decryptText(curLegacyKey, m.ciphertext, m.iv);
+    if(pt===null) return null;
+    const unA=VaultCrypto.unwrapSealed(pt);
+    if(unA){
+      if(unA.invalid || (unA.from!==me && unA.from!==curConv.b)) return null;
+      msgFrom.set(m.id, unA.from);
+      if(unA.from===me) ownMsgStore.add(curConv.id, m.id);
+      return unA.body;
+    }
+    return pt; // pre-sealed-sender agent message: renders as before, sender unknown
+  }
+  // Legacy peer channel: the sender — if any — is inside the envelope.
+  const raw=await VaultCrypto.decryptText(curLegacyKey||curKey, m.ciphertext, m.iv);
+  if(raw===null) return null;
+  const un=VaultCrypto.unwrapSealed(raw);
+  if(un){
+    if(un.invalid || (un.from!==curConv.a && un.from!==curConv.b)) return null;
+    msgFrom.set(m.id, un.from);
+    if(un.from===me) ownMsgStore.add(curConv.id, m.id);
+    return un.body;
+  }
+  return raw; // pre-migration legacy plaintext: renders exactly as before
+}
+async function renderMsgs(){
+  if(!curConv) return;
+  try{
+    const r=await api("/api/messages?conversationId="+curConv.id+"&participant="+encodeURIComponent(me));
+    const el=$("thread"); const atBottom=el.scrollTop+el.clientHeight>=el.scrollHeight-40;
+    // Sequential, never parallel: ratchet decryption mutates session state.
+    let html="";
+    if(curConv.kind==="group"){
+      // Membership notices are rendered LOCALLY from roster diffs
+      // (see syncGroupRoster) — the content exists only on this
+      // device; the server stored nothing but ciphertext.
+      const gst=groupState(curConv.id);
+      html+=(gst.notices||[]).map(n=>"<div class='msg' style='text-align:center;opacity:.75'><i>"+escapeHtml(n.text)+" · "+new Date(n.at*1000).toLocaleTimeString()+"</i></div>").join("");
+      try{
+        const rr=await syncGroupRoster(curConv);
+        renderGroupPanel(curConv, rr);
+      }catch(e){}
+    }
+    for(const m of r.messages){
+      const pt=await decryptMsg(m);
+      if(pt===GRP_CTL) continue; // consumed Sender Keys distribution — silent by design
+      // Authorship comes from INSIDE the envelope (msgFrom, proven at
+      // decrypt time) — the server returns no sender. Pre-migration
+      // messages carry none: they render with the neutral label below.
+      const from=msgFrom.get(m.id)||null;
+      const mine=from===me;
+      const voice=pt!==null?parseVoice(pt):null;
+      let body;
+      if(pt===null) body="<i class='mut'>🔒 sealed — key isn't available on this device</i>";
+      else if(voice){ voiceData.set(m.id,voice); body="<div class='vnote' data-vid='"+m.id+"'><span class='mut'>🎙 Voice note"+(voice.dur?" · "+fmtDur(voice.dur):"")+"</span></div>"; }
+      else body=escapeHtml(pt);
+      html+="<div class='msg"+(mine?" me":"")+"'><div class='who'>"+(from?escapeHtml(from):"🔒 sealed sender")+" · "+new Date(m.created_at*1000).toLocaleTimeString()+(m.expires_at?" · <span title='Disappearing text — the server deletes its ciphertext copy when the timer runs out'>⏳</span>":"")+"</div>"+body+"</div>";
+    }
+    el.innerHTML=html||"<p class='mut'>No messages yet. Say hello — it's encrypted on this device before it leaves.</p>";
+    attachVoicePlayers(el);
+    if(curConv.kind!=="agent" && r.messages.length){
+      const last=r.messages[r.messages.length-1];
+      textMeta[curConv.id]={lastId:last.id,lastAt:last.created_at};
+      textMarkSeen(curConv.id,last.id);
+    }
+    if(atBottom) el.scrollTop=el.scrollHeight;
+  }catch(e){}
+}
+function escapeHtml(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+function agentReply(agentId,text){
+  const full=agentName(agentId);
+  const name=full.includes("·")?full.split("·")[1].trim():full.replace("✦ ","");
+  return name+": received inside this encrypted channel. You said: \""+text.slice(0,90)+"\" — logged, and I'll work it as a task. Nothing here leaves CryptedChat.";
+}
+async function postPlaintext(text){
+  // THE send path for everything typed or spoken in a channel: ratchet
+  // session when the peer channel has one, the channel key otherwise.
+  // Sealed sender: my handle travels INSIDE the sealed payload (ratchet
+  // sv envelope / legacy wrapSealed), the GCM AD binds conv id + protocol
+  // tag only, and the post itself is authorized by my conversation
+  // posting token — the request carries no sender at all.
+  let sealed;
+  if(curConv.kind==="group"){
+    // Sender Keys send: rotate first if a trigger fires (500 sent /
+    // 7 days — membership-change rotation happens in syncGroupRoster),
+    // then encrypt under the next per-message key of my chain and sign
+    // the envelope with my chain signing key.
+    const st=groupState(curConv.id);
+    if(!st.mine || VaultGroups.chainNeedsRotation(st.mine)){
+      await rotateMyChain(curConv.id, curGroupRoster||curConv.members||[me]);
+    }
+    const st2=groupState(curConv.id);
+    const env=await VaultGroups.groupEncrypt(st2.mine, curConv.id, me, text);
+    groupStore.set(curConv.id, st2);
+    return postSealed(curConv, {ciphertext:VaultGroups.envelopeToWire(env), iv:env.iv});
+  }
+  if(curConv.kind==="peer" && curSession){
+    const env=await VaultRatchet.ratchetEncrypt(curSession,text,sealedAdBase(curConv.id),me);
+    saveSession();
+    sealed={ciphertext:VaultRatchet.envelopeToWire(env),iv:env.iv};
+  } else {
+    sealed=await VaultCrypto.encryptText(curKey,VaultCrypto.wrapSealed(text,me));
+  }
+  return postSealed(curConv,sealed);
+}
+$("btnSend").onclick=async()=>{
+  const text=$("msgBox").value.trim(); if(!text||!curConv) return;
+  $("sendMsg").innerHTML="";
+  try{
+    await postPlaintext(text);
+    $("msgBox").value="";
+    if(curConv.kind==="agent"){
+      // The agent's reply is authored by the agent id — inside the
+      // envelope, like every sender now; the post itself uses MY posting
+      // token (agent ids hold no tokens; I am the channel's poster).
+      const reply=await VaultCrypto.encryptText(curKey,VaultCrypto.wrapSealed(agentReply(curConv.b,text),curConv.b));
+      await postSealed(curConv,reply);
+    }
+    await renderMsgs();
+  }catch(e){
+    if(e.status===402){ showPaywall(e.message); await loadPlan(); }
+    else $("sendMsg").innerHTML="<span class='err'>"+e.message+"</span>";
+  }
+};
+$("msgBox").addEventListener("keydown",e=>{ if(e.key==="Enter") $("btnSend").click(); });
+
+/* ================= 2026-11-26 PHASE 2: Sender Keys group chats =================
+   A group is a conversation of kind "group" with a server-visible
+   roster (routing metadata, disclosed on /security). Content uses
+   Sender Keys (public/groups.js): my sending chain's distribution
+   travels to each member over our existing pairwise channel as a
+   CONTROL envelope that peer threads consume silently; group messages
+   are signed by my chain key, so authorship inside the group is
+   cryptographically attributable. Group state (my chain, members'
+   chains, last-seen roster, locally-rendered membership notices)
+   lives in this browser under vaultGroupsV1 and is destroyed by WIPE
+   and forget-all, like all other key material. Groups are TEXT ONLY:
+   no voice notes, no disappearing timer (the server refuses the
+   timer for non-peer conversations, and the controls stay hidden). */
+const GRP_CTL="\u0001GRPCTL"; // ptCache sentinel: a consumed distribution message — never rendered, never previewed
+let curGroupRoster=null, groupContactCache=[];
+const groupStore={
+  all(){ try{return JSON.parse(localStorage.getItem("vaultGroupsV1")||"{}")}catch(e){return{}} },
+  get(gid){ return this.all()[me+":"+gid]||null; },
+  set(gid,v){ const a=this.all(); if(v) a[me+":"+gid]=v; else delete a[me+":"+gid]; localStorage.setItem("vaultGroupsV1",JSON.stringify(a)); },
+  clearMine(){ const a=this.all(); Object.keys(a).filter(k=>k.indexOf(me+":")===0).forEach(k=>delete a[k]); localStorage.setItem("vaultGroupsV1",JSON.stringify(a)); }
+};
+function groupState(gid){
+  let s=groupStore.get(gid);
+  if(!s){ s={mine:null, recv:VaultGroups.newRecvState(), rosterSeen:null, notices:[]}; groupStore.set(gid,s); }
+  return s;
+}
+function consumeDistribution(pt){
+  const dist=VaultGroups.parseDistribution(pt); if(!dist) return;
+  const st=groupState(dist.group);
+  if(VaultGroups.registerDistribution(st.recv, dist)) groupStore.set(dist.group, st);
+}
+/* Send one plaintext to one member over our pairwise channel — the
+   distribution transport. Ratchet session when one exists (or can be
+   started from their bundle), legacy pairwise otherwise: the same
+   preference order as a normal 1:1 send. */
+async function pairwiseSend(handle, plaintext){
+  const conv=await api("/api/conversations","POST",{a:me,b:handle,kind:"peer"});
+  if(conv.postingToken){ postTokenStore.set(sessKey(conv.id), conv.postingToken); conv.postingToken=null; }
+  const d=await api("/api/identities");
+  const peer=d.identities.find(x=>x.handle===handle);
+  if(!peer) throw new Error("identity not found: "+handle);
+  let session=ratchetStore.get(sessKey(conv.id));
+  if(!session) session=await tryInitSession(peer);
+  let sealed;
+  if(session){
+    const env=await VaultRatchet.ratchetEncrypt(session, plaintext, sealedAdBase(conv.id), me);
+    ratchetStore.set(sessKey(conv.id), session);
+    sealed={ciphertext:VaultRatchet.envelopeToWire(env), iv:env.iv};
+  } else {
+    const key=await VaultCrypto.sharedKey(myKeys.priv, JSON.parse(peer.public_key));
+    sealed=await VaultCrypto.encryptText(key, VaultCrypto.wrapSealed(plaintext, me));
+  }
+  return postSealed(conv, sealed);
+}
+async function distributeChain(gid, chain, roster){
+  const pt=VaultGroups.distributionPlaintext(chain, gid, me);
+  for(const h of roster){ if(h!==me){ try{ await pairwiseSend(h, pt); }catch(e){} } }
+}
+async function rotateMyChain(gid, roster){
+  const st=groupState(gid);
+  st.mine=await VaultGroups.newChain();
+  // I hold my own chain as a receiving chain too, so my own group
+  // messages render in my thread like everyone else's.
+  VaultGroups.registerDistribution(st.recv, VaultGroups.parseDistribution(VaultGroups.distributionPlaintext(st.mine, gid, me)));
+  groupStore.set(gid, st);
+  await distributeChain(gid, st.mine, roster);
+  return st;
+}
+/* Roster sync: the SERVER roster is the trigger. Diffs render as
+   visible in-thread notices (content created HERE, never stored as
+   plaintext anywhere server-side) and drive rotation trigger (a):
+   any membership change → I re-create + re-distribute my chain to
+   the CURRENT roster only, and I drop a removed member's chain. */
+async function syncGroupRoster(conv){
+  const r=await api("/api/groups/roster?conversationId="+conv.id+"&participant="+encodeURIComponent(me));
+  const st=groupState(conv.id);
+  const prev=st.rosterSeen;
+  if(prev){
+    const added=r.members.filter(h=>!prev.includes(h));
+    const removed=prev.filter(h=>!r.members.includes(h));
+    if(added.length||removed.length){
+      added.forEach(h=>st.notices.push({text:"👥 "+h+" joined the group", at:Date.now()/1000}));
+      removed.forEach(h=>{ st.notices.push({text:"👥 "+h+" was removed from the group", at:Date.now()/1000}); VaultGroups.dropMember(st.recv, h); });
+      st.rosterSeen=r.members; groupStore.set(conv.id, st);
+      await rotateMyChain(conv.id, r.members);
+    }
+  }
+  const st2=groupState(conv.id);
+  st2.rosterSeen=r.members; groupStore.set(conv.id, st2);
+  return r;
+}
+/* Pull any pending chain distributions out of my pairwise channels
+   with the group's members (they are consumed silently wherever they
+   are decrypted — this sweep just saves opening each 1:1 thread). */
+async function syncGroupDistributions(conv, members){
+  await loadChannels();
+  let ids; try{ ids=await api("/api/identities"); }catch(e){ return; }
+  for(const h of members){
+    if(h===me) continue;
+    const pc=(window._convs||[]).find(c=>c.kind==="peer"&&((c.a===me&&c.b===h)||(c.a===h&&c.b===me)));
+    if(!pc) continue;
+    const peer=ids.identities.find(x=>x.handle===h); if(!peer) continue;
+    let mr; try{ mr=await api("/api/messages?conversationId="+pc.id+"&participant="+encodeURIComponent(me)); }catch(e){ continue; }
+    const legacyKey=await VaultCrypto.sharedKey(myKeys.priv, JSON.parse(peer.public_key));
+    let session=ratchetStore.get(sessKey(pc.id));
+    for(const m of mr.messages){
+      if(ptCache.has(m.id)) continue;
+      let pt=null;
+      if(VaultRatchet.isRatchetWire(m.ciphertext)){
+        const env=VaultRatchet.wireToEnvelope(m.ciphertext); if(!env) continue;
+        if(!session && env.init){
+          const savedPeer=curPeer; curPeer=peer;
+          session=await tryResponderSession(env); curPeer=savedPeer;
+        }
+        if(!session) continue;
+        pt=await VaultRatchet.ratchetDecrypt(session, env, sealedAdBase(pc.id), h);
+        if(pt===null && !env.sv) pt=await VaultRatchet.ratchetDecrypt(session, env, pc.id+"|"+h);
+        if(pt!==null) ratchetStore.set(sessKey(pc.id), session);
+      } else {
+        const raw=await VaultCrypto.decryptText(legacyKey, m.ciphertext, m.iv);
+        if(raw!==null){ const un=VaultCrypto.unwrapSealed(raw); pt=(un&&!un.invalid)?un.body:raw; }
+      }
+      if(pt!==null && VaultGroups.isControl(pt)){ consumeDistribution(pt); ptCache.set(m.id, GRP_CTL); }
+    }
+  }
+}
+function renderGroupPanel(conv, roster){
+  curGroupRoster=roster.members;
+  const el=$("groupPanel"); el.style.display="block";
+  const creator=roster.creator||conv.a;
+  const isCreator=creator===me;
+  let h="<div class='mut'>🔒 Group · Sender Keys — "+roster.members.length+" member(s). The server sees this member list for routing; messages are end-to-end encrypted and it stores no sender. Groups are text-only: no voice notes, no disappearing timer.</div>";
+  h+=roster.members.map(m=>"<div class='row'><span class='mono'>"+escapeHtml(m)+"</span>"+(m===creator?"<span class='pill'>creator</span>":"")+(isCreator&&m!==me?"<button class='ghost' data-act='grprm' data-h='"+escapeHtml(m)+"'>Remove</button>":"")+"</div>").join("");
+  if(isCreator){
+    const cands=groupContactCache.filter(x=>!roster.members.includes(x));
+    h+="<div class='row'><select id='grpAddSel' style='flex:1'>"+(cands.length?cands.map(x=>"<option value='"+escapeHtml(x)+"'>"+escapeHtml(x)+"</option>").join(""):"<option value=''>No other verified contacts</option>")+"</select><button class='ghost' id='btnGrpAdd'>Add member</button></div>";
+  }
+  el.innerHTML=h;
+  const b=$("btnGrpAdd"); if(b) b.onclick=()=>{ const s=$("grpAddSel"); if(s&&s.value) groupAddMember(s.value); };
+}
+async function groupAddMember(handle){
+  if(!curConv||curConv.kind!=="group") return;
+  try{
+    await api("/api/groups/members","POST",{conversationId:curConv.id, by:me, handle, action:"add"});
+    const r=await syncGroupRoster(curConv);
+    renderGroupPanel(curConv, r);
+    await renderMsgs(); loadTexts();
+  }catch(e){ $("sendMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+}
+async function groupRemoveMember(handle){
+  if(!curConv||curConv.kind!=="group") return;
+  try{
+    await api("/api/groups/members","POST",{conversationId:curConv.id, by:me, handle, action:"remove"});
+    const r=await syncGroupRoster(curConv);
+    renderGroupPanel(curConv, r);
+    await renderMsgs(); loadTexts();
+  }catch(e){ $("sendMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+}
+$("btnGrpCreate").onclick=async()=>{
+  $("grpMsg").innerHTML="";
+  const name=$("grpName").value.trim();
+  const sel=$("grpMembers");
+  const members=Array.from(sel.selectedOptions||[]).map(o=>o.value).filter(Boolean);
+  if(!name){ $("grpMsg").innerHTML="<span class='err'>Give the group a name first.</span>"; return; }
+  if(!members.length){ $("grpMsg").innerHTML="<span class='err'>Pick at least one verified contact.</span>"; return; }
+  try{
+    const conv=await api("/api/groups","POST",{creator:me, name, members});
+    $("grpName").value="";
+    await rotateMyChain(conv.id, conv.members);
+    switchTab("texts");
+    await openThread(conv, null);
+    loadTexts();
+  }catch(e){
+    if(e.status===402){ showPaywall(e.message); await loadPlan(); }
+    else $("grpMsg").innerHTML="<span class='err'>"+e.message+"</span>";
+  }
+};
+
+/* ---------- TRIO (2026-11-26): disappearing texts, sealed voice notes,
+   sealed-message alerts ---------- */
+/* Disappearing texts: the timer lives on the conversation server-side
+   (either participant may set it); messages sent while it is on carry an
+   expiry and the server deletes their ciphertext rows when it passes. */
+function disappearLabel(secs){ return secs===3600?"1 hour":secs===86400?"24 hours":secs===604800?"7 days":secs>0?(secs+" seconds"):""; }
+function updateDisappearState(){
+  const secs=curConv?(curConv.disappear_seconds||0):0;
+  $("disappearState").textContent=secs?("⏳ on — new texts disappear "+disappearLabel(secs)+" after sending"):"";
+}
+$("disappearSel").onchange=async()=>{
+  if(!curConv||curConv.kind!=="peer") return;
+  const secs=parseInt($("disappearSel").value,10)||0;
+  try{
+    const r=await api("/api/conversations/disappear","POST",{conversationId:curConv.id,participant:me,seconds:secs});
+    curConv.disappear_seconds=r.disappear_seconds;
+    updateDisappearState();
+    $("sendMsg").innerHTML="<span class='ok'>⏳ "+(secs?("Disappearing texts ON — "+disappearLabel(secs)+". Applies to texts sent from now on, for both of you."):"Disappearing texts OFF.")+"</span>";
+  }catch(e){ $("sendMsg").innerHTML="<span class='err'>"+e.message+"</span>"; $("disappearSel").value=String(curConv.disappear_seconds||0); }
+};
+/* Sealed voice notes (peer channels only): the microphone captures audio
+   ON THIS DEVICE; the blob becomes a typed envelope — VOICE_PREFIX + JSON
+   {t:"voice", v, mime, dur, data(base64)} — sealed through the SAME
+   postPlaintext path as a typed text (ratchet session when the channel
+   has one, the legacy channel key otherwise). The server sees one opaque
+   ciphertext, indistinguishable in kind from a text. Caps: 2 minutes and
+   ~400 KB of audio client-side; the server enforces a 1,000,000-character
+   ciphertext cap behind it. Playback decrypts on device into an object
+   URL — audio bytes are never persisted anywhere. */
+const VOICE_PREFIX="CCVOICE1\n";
+function parseVoice(pt){
+  if(typeof pt!=="string"||pt.indexOf(VOICE_PREFIX)!==0) return null;
+  try{ const o=JSON.parse(pt.slice(VOICE_PREFIX.length)); if(o&&o.t==="voice"&&o.data) return o; }catch(e){}
+  return null;
+}
+function isVoiceText(pt){ return typeof pt==="string"&&pt.indexOf(VOICE_PREFIX)===0; }
+function fmtDur(s){ s=Math.max(0,Math.round(s||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+const voiceData=new Map(), voiceUrls=new Map();
+function attachVoicePlayers(el){
+  try{
+    if(!el.querySelectorAll||typeof URL==="undefined"||!URL.createObjectURL) return;
+    el.querySelectorAll(".vnote").forEach(node=>{
+      const v=voiceData.get(node.dataset.vid); if(!v) return;
+      try{
+        if(!voiceUrls.has(node.dataset.vid)){
+          voiceUrls.set(node.dataset.vid, URL.createObjectURL(new Blob([b64u8(v.data)],{type:v.mime||"audio/webm"})));
+        }
+        const a=document.createElement("audio");
+        a.controls=true; a.preload="metadata"; a.src=voiceUrls.get(node.dataset.vid);
+        a.style.display="block"; a.style.marginTop="4px"; a.style.maxWidth="100%";
+        node.appendChild(a);
+      }catch(e){}
+    });
+  }catch(e){}
+}
+let mediaRec=null, recChunks=[], recStarted=0, recTick=null, recStream=null, recDiscard=false;
+const MAX_VOICE_MS=120000, MAX_VOICE_BYTES=400*1024;
+function recUi(){
+  const on=!!mediaRec;
+  $("btnMic").textContent=on?"⏹ Stop & send":"🎙 Voice";
+  $("recState").style.display=on?"block":"none";
+}
+function cancelRecording(){
+  recDiscard=true;
+  if(recTick){ clearInterval(recTick); recTick=null; }
+  if(mediaRec){ try{ mediaRec.stop(); }catch(e){ mediaRec=null; } }
+  else if(recStream){ recStream.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); recStream=null; }
+  $("btnMic").textContent="🎙 Voice"; $("recState").style.display="none";
+}
+async function toggleMic(){
+  if(mediaRec){ try{ mediaRec.stop(); }catch(e){} return; }
+  if(!curConv||curConv.kind!=="peer") return;
+  if(typeof navigator==="undefined"||!navigator.mediaDevices||typeof MediaRecorder==="undefined"){
+    $("sendMsg").innerHTML="<span class='err'>Voice notes aren't supported in this browser.</span>"; return;
+  }
+  $("sendMsg").innerHTML="";
+  try{ recStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ $("sendMsg").innerHTML="<span class='err'>🎙 Microphone permission was not granted — voice notes need it. / El micrófono no fue autorizado.</span>"; return; }
+  recChunks=[]; recDiscard=false;
+  let opts={};
+  try{
+    if(MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) opts={mimeType:"audio/webm;codecs=opus",audioBitsPerSecond:24000};
+    else if(MediaRecorder.isTypeSupported("audio/mp4")) opts={mimeType:"audio/mp4",audioBitsPerSecond:24000};
+  }catch(e){}
+  try{ mediaRec=new MediaRecorder(recStream,opts); }
+  catch(e){ try{ mediaRec=new MediaRecorder(recStream); }catch(e2){ $("sendMsg").innerHTML="<span class='err'>Voice notes aren't supported in this browser.</span>"; return; } }
+  mediaRec.ondataavailable=e=>{ if(e.data&&e.data.size) recChunks.push(e.data); };
+  mediaRec.onstop=finishRecording;
+  recStarted=Date.now();
+  mediaRec.start(250);
+  recUi();
+  $("recState").textContent="🎙 Recording… 0:00 — tap ⏹ to send (max 2:00). Sealed on this device before it leaves.";
+  recTick=setInterval(()=>{
+    $("recState").textContent="🎙 Recording… "+fmtDur((Date.now()-recStarted)/1000)+" — tap ⏹ to send (max 2:00). Sealed on this device before it leaves.";
+    if(Date.now()-recStarted>=MAX_VOICE_MS&&mediaRec){ try{ mediaRec.stop(); }catch(e){} }
+  },500);
+}
+async function finishRecording(){
+  if(recTick){ clearInterval(recTick); recTick=null; }
+  const mr=mediaRec; mediaRec=null;
+  if(recStream){ recStream.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); recStream=null; }
+  recUi();
+  if(recDiscard){ recDiscard=false; recChunks=[]; return; }
+  const mime=(mr&&mr.mimeType)||"audio/webm";
+  const blob=new Blob(recChunks,{type:mime}); recChunks=[];
+  const dur=Math.round((Date.now()-recStarted)/1000);
+  if(!blob.size) return;
+  if(blob.size>MAX_VOICE_BYTES){ $("sendMsg").innerHTML="<span class='err'>🎙 That note is too large ("+Math.round(blob.size/1024)+" KB) — the cap is ~400 KB / 2 minutes.</span>"; return; }
+  try{
+    const data=u8b64(new Uint8Array(await blob.arrayBuffer()));
+    await postPlaintext(VOICE_PREFIX+JSON.stringify({t:"voice",v:1,mime:mime,dur:dur,data:data}));
+    await renderMsgs();
+  }catch(e){
+    if(e.status===402){ showPaywall(e.message); await loadPlan(); }
+    else $("sendMsg").innerHTML="<span class='err'>"+e.message+"</span>";
+  }
+}
+$("btnMic").onclick=toggleMic;
+/* Sealed-message alerts — Web Push, OPT-IN. The browser's own
+   PushSubscription is the only thing stored server-side, and only while
+   alerts are on (the Security tab card discloses exactly what is stored;
+   /security carries the full note). Payloads are zero-content — see
+   public/sw.js. The subscription binds THIS browser to the handle that
+   enabled it; switching identity on the same browser does not move it. */
+function urlB64ToU8(s){ const pad="=".repeat((4-(s.length%4))%4); const raw=atob((s+pad).replace(/-/g,"+").replace(/_/g,"/")); const out=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i); return out; }
+function pushSupported(){ return typeof navigator!=="undefined"&&"serviceWorker" in navigator&&typeof window!=="undefined"&&"PushManager" in window&&typeof Notification!=="undefined"; }
+async function registerSW(){ if(typeof navigator==="undefined"||!("serviceWorker" in navigator)) return null; try{ return await navigator.serviceWorker.register("/sw.js"); }catch(e){ return null; } }
+async function refreshPushUI(){
+  const st=$("pushState"), btn=$("btnPush"); if(!st||!btn) return;
+  if(!pushSupported()){ st.textContent="Not supported in this browser."; btn.disabled=true; return; }
+  let v=null; try{ v=await api("/api/push/vapid"); }catch(e){}
+  if(!v||!v.enabled){ st.textContent="Alerts are not enabled on this server."; btn.disabled=true; return; }
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=reg?await reg.pushManager.getSubscription():null;
+    if(sub){ st.textContent="✓ Alerts ON for this browser — you will get “You have a sealed message”, nothing more."; btn.textContent="Turn alerts off"; }
+    else { st.textContent="Alerts are OFF. Turn them on to be notified of sealed messages on this device."; btn.textContent="Enable alerts"; }
+  }catch(e){}
+}
+$("btnPush").onclick=async()=>{
+  const st=$("pushState");
+  if(!pushSupported()){ st.textContent="Not supported in this browser."; return; }
+  try{
+    const reg=(await navigator.serviceWorker.getRegistration())||(await registerSW());
+    if(!reg) throw new Error("Service worker unavailable in this browser");
+    const sub=await reg.pushManager.getSubscription();
+    if(sub){
+      try{ await api("/api/push/unsubscribe","POST",{handle:me,endpoint:sub.endpoint}); }catch(e){}
+      await sub.unsubscribe();
+      st.textContent="✓ Alerts OFF — the stored subscription was deleted from the server.";
+      $("btnPush").textContent="Enable alerts";
+      return;
+    }
+    const v=await api("/api/push/vapid");
+    if(!v.enabled){ st.textContent="Alerts are not enabled on this server."; return; }
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){ st.textContent="Notification permission was not granted — alerts stay off."; return; }
+    const s2=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(v.publicKey)});
+    await api("/api/push/subscribe","POST",{handle:me,subscription:s2.toJSON()});
+    st.textContent="✓ Alerts ON for this browser — you will get “You have a sealed message”, nothing more.";
+    $("btnPush").textContent="Turn alerts off";
+  }catch(e){ st.innerHTML="<span class='err'>"+e.message+"</span>"; }
+};
+
+/* ---------- GUEST ROOMS (anonymous, no account) ----------
+   The room key is generated here in the browser and travels ONLY in the
+   link's URL fragment (#...), which is never sent to the server. The
+   server stores ciphertext + IV only and can never read a guest room. */
+let guest=null, guestPoll=null, guestClock=null;
+const GKEY=id=>"guestRoom:"+id;
+function guestLoad(id){ try{return JSON.parse(sessionStorage.getItem(GKEY(id))||"null")}catch(e){return null} }
+function guestSave(){ if(!guest) return; sessionStorage.setItem(GKEY(guest.roomId), JSON.stringify({name:guest.name||null,pToken:guest.pToken||null,creatorToken:guest.creatorToken||null,keyB64:guest.keyB64||null,expiresAt:guest.expiresAt||null})); }
+function guestSuggest(){ return "Guest-"+Math.random().toString(16).slice(2,6).toUpperCase(); }
+function fmtLeft(s){ s=Math.max(0,Math.floor(s)); const h=String(Math.floor(s/3600)).padStart(2,"0"), m=String(Math.floor(s%3600/60)).padStart(2,"0"), ss=String(s%60).padStart(2,"0"); return h+":"+m+":"+ss; }
+function guestBurned(){
+  clearInterval(guestPoll); clearInterval(guestClock);
+  const st=$("guestStatus"); st.style.display="block";
+  st.innerHTML="<span class='err'>🔥 This room has burned. Its messages are gone.</span> <a href='/' style='color:var(--acc)'>Back to CryptedChat</a>";
+  $("guestRoomCard").style.display="none";
+}
+function guestTick(){
+  if(!guest||!guest.expiresAt) return;
+  const left=guest.expiresAt-Date.now()/1000;
+  document.querySelectorAll(".guestCount").forEach(el=>el.textContent=fmtLeft(left));
+  if(left<=0) guestBurned();
+}
+async function initGuest(){
+  const m=location.pathname.match(/^\/g\/([a-f0-9]{32})$/);
+  if(!m) return false;
+  const roomId=m[1];
+  const saved=guestLoad(roomId);
+  const keyB64=(location.hash||"").replace(/^#/,"")||(saved&&saved.keyB64)||"";
+  guest={roomId,keyB64,name:saved&&saved.name,pToken:saved&&saved.pToken,creatorToken:saved&&saved.creatorToken,expiresAt:saved&&saved.expiresAt,key:null};
+  $("gate").style.display="none"; $("app").style.display="none"; $("guestView").style.display="block";
+  if(!keyB64){
+    $("guestJoinMsg").innerHTML="<span class='err'>This link is missing its key (the part after the #). Ask whoever invited you for the full link — without it, nobody can read the room. Not even us.</span>";
+    $("btnGuestJoin").disabled=true; return true;
+  }
+  guest.key=await VaultCrypto.importRoomKey(keyB64);
+  if(!guest.key){
+    $("guestJoinMsg").innerHTML="<span class='err'>That link's key doesn't look right — the room can't be opened with it.</span>";
+    $("btnGuestJoin").disabled=true; return true;
+  }
+  $("guestName").value=guest.name||guestSuggest();
+  if(guest.pToken){
+    try{ await enterGuestRoom(); }
+    catch(e){ guest.pToken=null; guestSave(); }
+  }
+  return true;
+}
+async function enterGuestRoom(){
+  const info=await api("/api/guest/rooms/"+guest.roomId+"?token="+encodeURIComponent(guest.pToken));
+  guest.expiresAt=info.expiresAt; guestSave();
+  $("guestJoinCard").style.display="none"; $("guestRoomCard").style.display="block";
+  $("btnBurn").style.display=guest.creatorToken?"inline-block":"none";
+  guestTick(); clearInterval(guestClock); guestClock=setInterval(guestTick,1000);
+  await renderGuestMsgs(); clearInterval(guestPoll); guestPoll=setInterval(renderGuestMsgs,3000);
+}
+async function renderGuestMsgs(){
+  if(!guest||!guest.pToken) return;
+  try{
+    const r=await api("/api/guest/rooms/"+guest.roomId+"/messages?token="+encodeURIComponent(guest.pToken));
+    guest.expiresAt=r.expiresAt;
+    $("guestParts").textContent=(r.participants||[]).join(" · ")||"—";
+    const el=$("guestThread"); const atBottom=el.scrollTop+el.clientHeight>=el.scrollHeight-40;
+    el.innerHTML=(await Promise.all((r.messages||[]).map(async m=>{
+      const pt=await VaultCrypto.decryptText(guest.key,m.ciphertext,m.iv);
+      const mine=m.sender===guest.name;
+      return "<div class='msg"+(mine?" me":"")+"'><div class='who'>"+escapeHtml(m.sender)+" · "+new Date(m.created_at*1000).toLocaleTimeString()+"</div>"+(pt===null?"<i class='mut'>🔒 sealed — this copy of the link carries a different key</i>":escapeHtml(pt))+"</div>";
+    }))).join("")||"<p class='mut'>No messages yet. Everything here is encrypted in your browser before it leaves.</p>";
+    if(atBottom) el.scrollTop=el.scrollHeight;
+  }catch(e){
+    if(e.status===404) guestBurned();
+  }
+}
+$("btnGuestCreate").onclick=async()=>{
+  $("guestCreateMsg").innerHTML=""; $("btnGuestCreate").disabled=true;
+  try{
+    const rk=await VaultCrypto.generateRoomKey();
+    const r=await api("/api/guest/rooms","POST",{});
+    sessionStorage.setItem(GKEY(r.roomId), JSON.stringify({creatorToken:r.creatorToken,keyB64:rk.keyB64,expiresAt:r.expiresAt}));
+    location.href="/g/"+r.roomId+"#"+rk.keyB64;
+  }catch(e){ $("guestCreateMsg").innerHTML="<span class='err'>"+e.message+"</span>"; $("btnGuestCreate").disabled=false; }
+};
+$("btnGuestJoin").onclick=async()=>{
+  $("guestJoinMsg").innerHTML="";
+  try{
+    const name=$("guestName").value.trim()||guestSuggest();
+    const r=await api("/api/guest/rooms/"+guest.roomId+"/join","POST",{name});
+    guest.pToken=r.participantToken; guest.name=r.name; guest.expiresAt=r.expiresAt; guestSave();
+    await enterGuestRoom();
+  }catch(e){ $("guestJoinMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+};
+$("btnGuestSend").onclick=async()=>{
+  const text=$("guestMsgBox").value.trim(); if(!text||!guest) return;
+  $("guestSendMsg").innerHTML="";
+  try{
+    const sealed=await VaultCrypto.encryptText(guest.key,text);
+    await api("/api/guest/rooms/"+guest.roomId+"/messages","POST",{token:guest.pToken,ciphertext:sealed.ciphertext,iv:sealed.iv});
+    $("guestMsgBox").value=""; await renderGuestMsgs();
+  }catch(e){ $("guestSendMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+};
+$("guestMsgBox").addEventListener("keydown",e=>{ if(e.key==="Enter") $("btnGuestSend").click(); });
+$("btnCopyLink").onclick=()=>{ if(navigator.clipboard) navigator.clipboard.writeText(location.href); $("btnCopyLink").textContent="Copied ✓"; setTimeout(()=>$("btnCopyLink").textContent="Copy room link",1500); };
+$("btnBurn").onclick=async()=>{
+  if(!guest||!guest.creatorToken) return;
+  if(!confirm("Burn this room NOW? Every message is wiped from the server immediately, for everyone. This cannot be undone.")) return;
+  try{
+    await api("/api/guest/rooms/"+guest.roomId+"/burn","POST",{creatorToken:guest.creatorToken});
+    sessionStorage.removeItem(GKEY(guest.roomId));
+    guestBurned();
+    $("guestStatus").innerHTML="<span class='ok'>🔥 Burned. The room and every message in it are wiped.</span> <a href='/' style='color:var(--acc)'>Back to CryptedChat</a>";
+  }catch(e){ $("guestSendMsg").innerHTML="<span class='err'>"+e.message+"</span>"; }
+};
+initGuest().then(wasGuest=>{ if(!wasGuest) showGate(); });
+</script></body></html>

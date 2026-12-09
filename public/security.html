@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="application-name" content="CryptedChat">
+<meta name="theme-color" content="#06080e">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="alternate icon" type="image/png" href="/favicon.png">
+<title>CryptedChat — Security &amp; privacy architecture</title>
+<style>
+:root{--bg:#06080e;--bg2:#0a0e18;--card:#101623;--line:#263248;--txt:#eef1f6;--mut:#93a0b4;--acc:#f2b33d;--ok:#3ecf8e;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;font-family:"Avenir Next",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,var(--bg2),var(--bg) 240px);color:var(--txt)}
+main{max-width:880px;margin:0 auto;padding:16px}
+header{padding:16px 18px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h1 .g{color:var(--acc)}h2{color:var(--acc);font-size:17px;margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+p,li{line-height:1.65;font-size:14.5px}ul{margin:6px 0 6px 18px;padding:0}
+.mut{color:var(--mut)}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{color:var(--acc);background:#0d1220}
+a{color:var(--acc)}
+.foot{color:var(--mut);font-size:12px;text-align:center;padding:10px 4px 22px;line-height:1.7}
+</style></head><body>
+<header><h1><span class="g">CryptedChat</span> — Security &amp; privacy architecture</h1>
+<div class="mut">What the cryptography does, what the server can and cannot see, and the honest limits. No marketing words like “unbreakable” or “untraceable” appear here, because no honest system can promise those.</div></header>
+<main>
+
+<h2>1. Identity — anonymous by design</h2>
+<div class="card">
+<p>You are a <b>handle</b> (like <span class="mono">@night-operator</span>) and a <b>cryptographic fingerprint</b>. No name, no email, no phone number is ever asked for or stored. Your keys are generated in your browser, on your device:</p>
+<ul>
+<li><b>Identity key</b> — ECDH P-256 key pair. The private key never leaves your device.</li>
+<li><b>Signing key</b> — ECDSA P-256 key pair that authenticates your prekey bundle (below). Bound to your identity the first time it is registered; the server refuses to replace it, so a swapped bundle is detectable.</li>
+<li><b>Signed prekey</b> — an ECDH P-256 key pair, signed by your signing key, published so others can start a session with you while you are offline.</li>
+<li><b>ML-KEM key</b> — a post-quantum encapsulation key pair (FIPS 203 ML-KEM-768), also covered by the same bundle signature.</li>
+</ul>
+</div>
+
+<h2>2. Person-to-person encryption — forward secrecy + post-quantum hybrid</h2>
+<div class="card">
+<p>New person-to-person channels use a <b>Double Ratchet</b> protocol (the design family Signal is known for), set up with an <b>X3DH-style key agreement</b>, in a <b>hybrid classical + post-quantum</b> form (PQXDH-style):</p>
+<ul>
+<li><b>Session setup:</b> three ECDH agreements (identity↔signed-prekey, ephemeral↔identity, ephemeral↔signed-prekey) are combined — together with an <b>ML-KEM-768</b> shared secret when both sides support it — through HKDF-SHA256 into a session root key. Even a future quantum computer that breaks ECDH would still face the ML-KEM secret in that derivation.</li>
+<li><b>Per-message keys:</b> every message is encrypted with AES-256-GCM under its own key, derived from a ratcheting chain (HMAC-SHA256). Message keys are deleted after use.</li>
+<li><b>Forward secrecy:</b> chain keys only move forward. If your device is compromised later, the keys stored on it cannot decrypt messages you exchanged earlier.</li>
+<li><b>Post-compromise security:</b> fresh Diffie-Hellman ratchet steps continually heal the session — a compromise does not silently expose the future conversation forever.</li>
+<li><b>Out-of-order delivery</b> is handled with bounded skipped-message keys, which are deleted as soon as the message arrives.</li>
+<li>The ML-KEM implementation is the widely reviewed <b>@noble/post-quantum</b> library, vendored and served from this origin only (provenance: <a href="/vendor/NOTICE.md">/vendor/NOTICE.md</a>). No cryptography is loaded from a CDN — the page's Content-Security-Policy forbids external code.</li>
+</ul>
+<p class="mut">Channels created before this hardening existed use the original static ECDH → HKDF → AES-256-GCM scheme (“legacy”). Legacy messages remain readable — we never destroy your history — and a channel upgrades to the ratchet automatically when both sides run the current app and a bundle is available. The app shows each channel's state in its Verify panel. Agent channels live on your own device; since the hardening their keys are derived from your <b>private</b> key (earlier versions derived them from your public fingerprint — if that matters to you, WIPE old agent channels and start fresh ones).</p>
+</div>
+
+<h2>3. Sealed sender — the server does not record who wrote each message</h2>
+<div class="card">
+<p>Since 2026-11-26, <b>message rows store no sender at all</b> — there is no sender column in the database. Who wrote a message is asserted <b>inside the encrypted payload</b>: ratcheted messages carry the sender in the authenticated envelope (the recipient's app verifies it against the session's known peer after decrypting and rejects a mismatch), and legacy messages carry it in a versioned envelope inside the ciphertext. The encryption's associated data binds the conversation and the protocol — never a handle in the clear.</p>
+<p>Posting is authorized by a <b>conversation-scoped posting token</b>: the server issues each participant a random token for a conversation and stores only its SHA-256 hash. That token table is also the one place a token is mapped to the participant it was issued to — it exists so the server can enforce plan limits (a read-only account cannot send) and aim the zero-content push alert at the <i>other</i> participant. Neither mapping is attached to any message: a leaked database shows which handles <i>may</i> post in a conversation — already visible from the conversation's participant list — never who wrote any given message.</p>
+<p><b>What sealed sender does NOT hide:</b> the server still sees that a conversation exists, <b>the pair of participants at conversation level</b>, and the timing, sizes and counts of messages. It hides <b>per-message authorship</b>, not the relationship itself. Hiding the pair would need anonymous credentials plus mixnet/onion routing, which this relay does not have — see Honest limits.</p>
+</div>
+
+<h2>4. Group chats — Sender Keys</h2>
+<div class="card">
+<p>Group chats (up to <b>50 members</b>) use <b>Sender Keys</b>, the design family Signal uses for groups, adapted to this relay:</p>
+<ul>
+<li><b>Each member holds a sending chain</b> — a symmetric key chain (advanced with the same HMAC chain step as the 1:1 ratchet) plus an ECDSA signing key that identifies the chain. The chain's starting key is delivered to every other member over their existing <b>encrypted 1:1 channel</b> — never through the group itself, never in plaintext.</li>
+<li><b>Every group message is signed</b> by its sender's chain signing key, so authorship <i>inside</i> the group is cryptographically verifiable: a message claiming to be from another member, or carrying a signature copied from a different message, is rejected by every recipient's app. The server still stores <b>no sender</b> on group messages — exactly as in 1:1 chats (section 3).</li>
+<li><b>Chains rotate</b> — a member creates and re-distributes a fresh chain whenever the membership changes, after 500 messages on one chain, or after 7 days. When the creator removes a member, the server also <b>revokes that member's group posting token</b> (their posts are refused) and drops them from the roster (their reads are refused).</li>
+<li><b>What the server sees for groups:</b> the group's name, its member list, and the usual timing / sizes / counts. Membership is routing metadata — it is visible to the server by design, and we say so plainly rather than pretend otherwise.</li>
+<li><b>The Sender Keys tradeoff, honestly:</b> a chain gives forward secrecy <i>within</i> the chain (earlier message keys are destroyed as the chain advances), but there is <b>no per-message Diffie-Hellman step</b>, so groups do not get the per-message post-compromise healing that 1:1 Double Ratchet chats have. That is the known cost of making group delivery work with one ciphertext per message.</li>
+<li><b>A removed member keeps the past, never the future:</b> any member can read the group history their held keys cover — including a removed member, for everything from <i>before</i> their removal. That is inherent to Sender Keys and to any system where members hold keys. Messages sent <i>after</i> a removal are protected: the remaining members' chains have rotated, the removed member receives no new chain keys, and their posting token is revoked.</li>
+<li><b>Groups are text-only in this version:</b> no voice notes and no disappearing-text timer inside groups (the timer endpoint refuses group conversations). Sealed-message alerts, if you opted in, also fire for group messages — with the same zero-content payload that names no sender, no group and no content.</li>
+</ul>
+</div>
+
+<h2>5. What the server stores — the metadata table</h2>
+<div class="card">
+<p>The server is a relay. It stores <b>ciphertext only</b> for message content — it has no private keys and cannot decrypt anything. But a relay necessarily sees <i>metadata</i>. Here is exactly what exists, and why:</p>
+<table>
+<tr><th>Data</th><th>Why it exists</th><th>What it reveals</th></tr>
+<tr><td>Handle, identity public key, fingerprint, signing public key, account creation time</td><td>Routing + letting contacts verify you</td><td>That a pseudonymous identity exists and when it was created</td></tr>
+<tr><td>Prekey bundle (public keys + signatures)</td><td>Starting encrypted sessions while you are offline</td><td>Public key material only — no secrets</td></tr>
+<tr><td>Conversation participants + creation time</td><td>Routing</td><td>Who talks to whom, and since when</td></tr>
+<tr><td>Group name, creator + member roster (group conversations)</td><td>Routing group messages; enforcing membership (a removed member's reads and posts are refused)</td><td>That a group exists, what it is called, and exactly who is in it — group membership is server-visible metadata, by design</td></tr>
+<tr><td>Message ciphertext + IV, timestamp, ratchet header (rotating public key + counter) — <b>no sender is stored</b></td><td>Delivery</td><td>When and how much is messaged in a conversation — never the content, and never which participant wrote a given message</td></tr>
+<tr><td>Posting-token hashes, mapped to the conversation and the participant each token was issued to</td><td>Authorizing posts without recording a sender on messages; enforcing plan send-limits; aiming the zero-content push alert at the other participant</td><td>Which handles <i>may</i> post in a conversation — the same pair the conversation row already shows. The token itself is never stored (hash only), and no token or sender is written with any message. Tokens are deleted only when the founder deletes the rows; a leaked token would let its holder post into that one conversation until then</td></tr>
+<tr><td>Disappearing-text timer per conversation + an expiry time on messages sent while it is on</td><td>Deleting the server's ciphertext copy on schedule</td><td>That a conversation uses disappearing texts, and when each message is due to be deleted. Deletion removes the server's copy — it cannot reach screenshots or a device that already read the message</td></tr>
+<tr><td>Push subscription — <b>only if you turn alerts on</b>: a push endpoint address + push keys for your browser</td><td>Delivering the zero-content “You have a sealed message” notification</td><td>Your push provider (Apple, Google or Mozilla) sees that a notification was delivered to that endpoint, and when. The notification itself contains no sender, no preview and no conversation — there is nothing else to see. Turning alerts off deletes the stored subscription</td></tr>
+<tr><td>Plan + upgrade records (handle, plan, amount, status)</td><td>Subscription activation</td><td>That a handle holds a plan</td></tr>
+<tr><td>Audit events (Business plans: event type + handle + time)</td><td>The audit-log feature those plans pay for</td><td>Account-level activity of that handle</td></tr>
+<tr><td>IP address / browser user-agent</td><td><b>Not stored by the app.</b> The application keeps no request logs.</td><td>Your network operator and Cloudflare (which fronts this site) can see your IP address and connection timing at the network layer — that is true of every website. Use a VPN or Tor if that matters to you; it is your layer, and we won't pretend otherwise.</td></tr>
+</table>
+<p class="mut">There is no self-serve server-side deletion today: destroying your keys (Security tab → WIPE) makes everything the server holds permanently undecryptable, which is the cryptographic equivalent of shredding. Account/data removal requests go to the founder.</p>
+</div>
+
+<h2>6. Verify your contacts</h2>
+<div class="card">
+<p>Encryption only helps if you are talking to the right key. Two checks exist, use them:</p>
+<ul>
+<li><b>Fingerprint invites:</b> adding a contact requires their exact fingerprint; the server rejects a mismatch.</li>
+<li><b>Safety number:</b> open any person channel and tap <b>🔍 Verify</b>. You will see a safety number computed from your contact's identity + signing keys. Compare it with the number on <i>their</i> device (their Security/People screens show it) over a channel you already trust — a call, in person. If the numbers ever change unexpectedly, stop and re-verify before sending anything sensitive: it means the keys changed.</li>
+</ul>
+</div>
+
+<h2>7. Honest limits</h2>
+<div class="card">
+<ul>
+<li><b>Relay metadata remains visible — exactly this:</b> conversation existence, the participant pair at conversation level, message timing, and ciphertext sizes and counts. Sealed sender (above) hides per-message authorship, <b>not</b> the relationship itself. There is no mixnet or onion routing in this relay.</li>
+<li><b>This is a web app.</b> The code is delivered by the server on each visit. A compromised server could try to serve malicious code; a native app with pinned, signed code is stronger on this axis. Mitigations here: strict Content-Security-Policy (scripts only from this origin plus hash-pinned inline code), zero third-party resources, and all key material generated and kept client-side. Only use the official address of the deployment you intend to use — check it out-of-band before trusting a link.</li>
+<li><b>Keys are bound to this browser/device.</b> A new device mints fresh keys; older person messages sealed to previous keys will not decrypt there. There is no cloud backup of your keys — that is deliberate.</li>
+<li><b>Anonymity here is pseudonymity.</b> Reusing one handle links your activity to that handle. The platform never learns who you are, but what you type can identify you — that part is in your hands.</li>
+<li><b>Auto-lock is a screen lock, not encryption at rest.</b> It hides the app and drops keys from memory after inactivity. Until you WIPE, key material remains in this browser's storage — anyone with full access to your unlocked device and browser profile could extract it. WIPE destroys the local keys for good.</li>
+<li><b>Endpoints matter.</b> If your device is compromised (malware, someone holding your unlocked phone), no protocol can protect messages you read on it. The ratchet limits the blast radius for everything else.</li>
+<li><b>One-time prekeys are not used</b> in this version of session setup; the signed prekey is rotated only when a new bundle is registered. This is a documented, accepted gap versus the reference Signal deployment.</li>
+<li><b>Ratcheted messages are read-once by design in this web version.</b> Each message's key is destroyed when the message is decrypted, and decrypted text is held only in memory for your current session. After a full page reload, older ratcheted messages can show as “sealed” — that is forward secrecy doing its job (the alternative, storing all plaintext on the device, would hand a device thief your whole history). Legacy-scheme messages do not have this behavior.</li>
+<li><b>Disappearing texts delete the server's copy — only the server's copy.</b> With a timer on (1 hour, 24 hours or 7 days), the server deletes each new message's ciphertext when the timer runs out, so an undelivered message can never be read later. It cannot delete screenshots, photos of the screen, or anything the other person's device already decrypted and kept. An expired message that was never delivered simply never decrypts.</li>
+<li><b>Voice notes are messages, sealed the same way.</b> A voice note (up to 2 minutes) is recorded on your device, encrypted inside the same channel envelope as a text — same ratchet, same keys — and the server stores the same kind of opaque ciphertext. Audio is decrypted on the receiving device for playback and is not stored anywhere in plaintext.</li>
+<li><b>Group membership is visible to the server.</b> For group chats the server necessarily knows the group's name and member list (it routes the messages and enforces removals), plus timing and sizes. Group <i>content</i> and per-message authorship are never stored — but who is in which group is metadata this relay can see.</li>
+<li><b>Sender Keys are not the 1:1 Double Ratchet.</b> Group chains give forward secrecy as they advance, but without a per-message Diffie-Hellman step there is no per-message post-compromise healing inside a group chain; chains rotate on membership changes, every 500 messages, and every 7 days to bound that. Any group member can read the group history their keys cover — a removed member keeps read access to everything from before their removal (their keys are theirs), and is cut off from everything after it by rotation plus token revocation.</li>
+<li><b>Availability — one house, one hot standby, no magic.</b> The service normally runs on a single machine at the founder's premises. A complete standby copy runs on an independent server in a data center and receives an encrypted snapshot of the database and the code every 5 minutes (measured transfer-and-apply time in the 2026-11-26 drill: about 7 seconds per cycle), so a sudden loss of the primary can lose at most roughly the last 5 minutes of writes. Failover is a <b>manual, scripted switch — not automatic</b>: in the 2026-11-26 drill the public service was answering from the standby about one minute after the switch began, and the full end-to-end test suite passed through the standby; anything written during a failover is reverse-synced to the primary before the primary resumes. A power cut at the premises still takes the primary down first — the standby is what answers while it is down.</li>
+<li><b>Alerts are optional and content-free.</b> If you turn on sealed-message alerts, your browser's push service (Apple, Google or Mozilla) learns that a notification reached your device and when — the same timing metadata any push app creates. The notification text is fixed (“You have a sealed message”): it never names a sender or conversation, and tapping it opens the app, not a thread.</li>
+</ul>
+</div>
+
+<h2>8. Report a vulnerability</h2>
+<div class="card">
+<p>Found something? Tell the operator through any official channel of this deployment before disclosing publicly, and please include steps to reproduce. We would rather hear it from you than read it somewhere else.</p>
+<p><a href="/">← Back to CryptedChat</a></p>
+</div>
+
+</main>
+<footer class="foot"><b>CryptedChat</b><br>Anonymous. Encrypted. Yours.</footer>
+</body></html>
