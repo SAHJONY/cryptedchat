@@ -43,13 +43,16 @@ test suites that verify the claims below.
   7 d); the server physically deletes the ciphertext rows at expiry.
 - **Sealed voice notes** — recorded in the browser, encrypted inside
   the same ratchet/legacy envelopes as text, in peer channels.
-- **Plans & paywall (optional, operator-run)** — tiered plans with a
-  free trial and a read-only state after expiry (messages are never
-  deleted or hidden). Payment is manual: the operator configures their
-  own payment instructions (e.g. Zelle / Cash App) and/or an external
-  crypto payment-link provider, and activates plans from the admin
-  console after confirming receipt. There is no card charging and no
-  auto-billing in this codebase.
+- **Plans & paywall (optional, operator-run)** — tiered plans on the
+  live pricing model: Personal is free forever (no trial, no expiry,
+  no read-only state); Personal Premium ($9.99/mo) unlocks the Secure
+  Phone armor; Business ($99/mo), Pro ($249/mo) and Workforce
+  ($499/mo) include the armor; white-label deployments are priced
+  separately (setup $2,500–$10,000 + $299/mo). Payment is manual: the
+  operator configures their own payment instructions (e.g. Zelle /
+  Cash App / USDT) and/or an external crypto payment-link provider,
+  and activates plans from the admin console after confirming receipt.
+  There is no card charging and no auto-billing in this codebase.
 
 ## Honest limits
 
@@ -153,9 +156,10 @@ adjust paths/user, `systemctl enable --now cryptedchat`.
   `VAULT_PAY_CHECKOUT_BASE`, and at least one wallet in
   `VAULT_PAY_WALLETS`. A rail with no wallet is never offered (a
   wallet-less payment link would be a testnet link).
-- `VAULT_PERSONAL_CUTOFF` defaults to `0`: every new identity gets the
-  7-day trial, then goes read-only until a plan is activated. Set it
-  to your launch epoch if you are migrating existing free users.
+- Personal is free forever: new identities get the free Personal plan
+  with no trial period and no read-only expiry. Paid tiers (Premium
+  and above) are activated manually from the admin console after the
+  operator confirms payment.
 - Web Push stays off until `VAULT_VAPID_PRIV` is set (generate a
   P-256 keypair; store only the base64url private scalar in the env).
 - The KDF domain-separation strings in `public/crypto.js`
